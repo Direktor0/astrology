@@ -1,25 +1,21 @@
+const Astronomy = require("astronomy-engine");
+
 const ZODIAC = [
   "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева",
   "Весы", "Скорпион", "Стрелец", "Козерог", "Водолей", "Рыбы"
 ];
 
-const CITIES = {
-  "москва": { lat: 55.7558, lon: 37.6173, tz: 3 },
-  "санкт-петербург": { lat: 59.9343, lon: 30.3351, tz: 3 },
-  "ташкент": { lat: 41.2995, lon: 69.2401, tz: 5 },
-  "алматы": { lat: 43.2220, lon: 76.8512, tz: 6 },
-  "астана": { lat: 51.1694, lon: 71.4491, tz: 5 },
-  "минск": { lat: 53.9006, lon: 27.5590, tz: 3 },
-  "киев": { lat: 50.4501, lon: 30.5234, tz: 2 },
-  "екатеринбург": { lat: 56.8389, lon: 60.6057, tz: 5 },
-  "новосибирск": { lat: 55.0084, lon: 82.9357, tz: 7 },
-  "казань": { lat: 55.7961, lon: 49.1064, tz: 3 },
-  "краснодар": { lat: 45.0355, lon: 38.9753, tz: 3 },
-  "сочи": { lat: 43.5855, lon: 39.7231, tz: 3 },
-  "чистополь": { lat: 55.3631, lon: 50.6424, tz: 3 }
+const FALLBACK_CITIES = {
+  "москва": { lat: 55.7558, lon: 37.6173, tz: "Europe/Moscow", name: "Москва" },
+  "санкт-петербург": { lat: 59.9343, lon: 30.3351, tz: "Europe/Moscow", name: "Санкт-Петербург" },
+  "ташкент": { lat: 41.2995, lon: 69.2401, tz: "Asia/Tashkent", name: "Ташкент" },
+  "алматы": { lat: 43.2220, lon: 76.8512, tz: "Asia/Almaty", name: "Алматы" },
+  "астана": { lat: 51.1694, lon: 71.4491, tz: "Asia/Almaty", name: "Астана" },
+  "минск": { lat: 53.9006, lon: 27.5590, tz: "Europe/Minsk", name: "Минск" },
+  "киев": { lat: 50.4501, lon: 30.5234, tz: "Europe/Kyiv", name: "Киев" },
+  "чистополь": { lat: 55.3631, lon: 50.6424, tz: "Europe/Moscow", name: "Чистополь" }
 };
 
-// Эссенциальные достоинства по знакам (0=Овен ... 11=Рыбы)
 const DIGNITIES = {
   "Солнце":   { domicile: [4], exalt: [0], exile: [10], fall: [6] },
   "Луна":     { domicile: [3], exalt: [1], exile: [9], fall: [7] },
@@ -44,7 +40,7 @@ function formatLon(lon) {
   const degree = Math.floor(rem);
   const minute = Math.floor((rem - degree) * 60);
   return {
-    longitude: Number(n.toFixed(2)),
+    longitude: Number(n.toFixed(4)),
     sign: ZODIAC[signIndex],
     signIndex,
     degree,
@@ -53,52 +49,169 @@ function formatLon(lon) {
   };
 }
 
-function julianDay(year, month, day, hourUtc) {
-  let y = year, m = month;
-  if (m <= 2) { y -= 1; m += 12; }
-  const A = Math.floor(y / 100);
-  const B = 2 - A + Math.floor(A / 4);
-  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + hourUtc / 24 + B - 1524.5;
+// Поиск координат и IANA-таймзоны любого города мира
+async function resolveCity(cityInput) {
+  const raw = String(cityInput || "Москва").trim();
+  const key = raw.toLowerCase();
+  if (FALLBACK_CITIES[key]) return FALLBACK_CITIES[key];
+
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(raw)}&count=1&language=ru&format=json`;
+    const r = await fetch(url);
+    if (r.ok) {
+      const data = await r.json();
+      const hit = data?.results?.[0];
+      if (hit && typeof hit.latitude === "number" && typeof hit.longitude === "number") {
+        return {
+          lat: hit.latitude,
+          lon: hit.longitude,
+          tz: hit.timezone || "Europe/Moscow",
+          name: hit.name || raw
+        };
+      }
+    }
+  } catch (e) {}
+
+  return FALLBACK_CITIES["москва"];
 }
 
-function calcChart(name, dateStr, timeStr, cityStr) {
+// Точный перевод локального времени рождения в UTC с учётом исторического летнего/зимнего времени
+function localToUtcDate(dateStr, timeStr, timeZone) {
   const [y, m, d] = (dateStr || "1995-05-15").split("-").map(Number);
   const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
-  const cityKey = String(cityStr || "Москва").trim().toLowerCase();
-  const geo = CITIES[cityKey] || { lat: 55.7558, lon: 37.6173, tz: 3 };
 
-  const hourUtc = (hh + mm / 60) - geo.tz;
-  const jd = julianDay(y, m, d, hourUtc);
-  const daysSinceJ2000 = jd - 2451545.0;
-  const T = daysSinceJ2000 / 36525.0;
+  const approxUtc = new Date(Date.UTC(y, m - 1, d, hh, mm, 0));
+  try {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(approxUtc).map(p => [p.type, p.value]));
+    const asIfUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour === "24" ? 0 : parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    const offsetMs = asIfUtc - approxUtc.getTime();
+    return new Date(approxUtc.getTime() - offsetMs);
+  } catch (e) {
+    return new Date(approxUtc.getTime() - 3 * 3600 * 1000);
+  }
+}
 
-  // Основные планеты
-  const sunLon = normDeg(280.460 + 36000.771 * T + 1.915 * Math.sin((357.528 + 35999.050 * T) * Math.PI / 180));
-  const moonLon = normDeg(218.316 + 481267.881 * T + 6.289 * Math.sin((134.963 + 477198.867 * T) * Math.PI / 180));
-  const mercLon = normDeg(sunLon + 22 * Math.sin((174.795 + 149472.515 * T) * Math.PI / 180));
-  const venusLon = normDeg(sunLon + 41 * Math.sin((50.416 + 58517.803 * T) * Math.PI / 180));
-  const marsLon = normDeg(355.433 + 19140.299 * T + 10.691 * Math.sin((19.373 + 19139.858 * T) * Math.PI / 180));
-  const jupLon = normDeg(34.351 + 3034.906 * T + 5.555 * Math.sin((20.020 + 3034.687 * T) * Math.PI / 180));
-  const satLon = normDeg(50.077 + 1222.114 * T + 6.406 * Math.sin((317.020 + 1221.551 * T) * Math.PI / 180));
-  const uraLon = normDeg(314.055 + 428.467 * T);
-  const nepLon = normDeg(304.348 + 218.486 * T);
-  const pluLon = normDeg(238.929 + 145.207 * T);
+// Расчёт куспидов домов по системе Плацидуса (Placidus)
+function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
+  const rad = Math.PI / 180;
+  const deg = 180 / Math.PI;
+  const ramc = normDeg(ramcDeg) * rad;
+  const eps = epsDeg * rad;
+  const lat = Math.max(-65, Math.min(65, latDeg)) * rad; // Защита для приполярных широт
 
-  // Фиктивные точки и Лунные узлы (средние эфемериды)
-  const lilithLon = normDeg(83.353243 + 4069.013711 * T);        // Чёрная Луна (Лилит)
-  const selenaLon = normDeg(297.850 + 5142.857 * T);            // Белая Луна (Селена)
-  const rahuLon = normDeg(125.044555 - 1934.136185 * T);        // Северный узел (Раху)
-  const ketuLon = normDeg(rahuLon + 180);                       // Южный узел (Кету)
-  const chironLon = normDeg(209.35 + 0.01972 * daysSinceJ2000); // Хирон
+  const tanLat = Math.tan(lat);
+  const sinEps = Math.sin(eps);
+  const cosEps = Math.cos(eps);
+  const tanEps = Math.tan(eps);
 
-  // Звёздное время, ASC и MC
-  const gmst = normDeg(280.46061837 + 360.98564736629 * daysSinceJ2000);
-  const lst = normDeg(gmst + geo.lon) * Math.PI / 180;
-  const eps = 23.4393 * Math.PI / 180;
-  const latRad = geo.lat * Math.PI / 180;
+  // 10 дом (MC) и 1 дом (ASC)
+  const mc = normDeg(Math.atan2(Math.sin(ramc), Math.cos(ramc) * cosEps) * deg);
+  const asc = normDeg(Math.atan2(Math.cos(ramc), -Math.sin(ramc) * cosEps - tanLat * sinEps) * deg);
 
-  const mcLon = normDeg(Math.atan2(Math.sin(lst), Math.cos(lst) * Math.cos(eps)) * 180 / Math.PI);
-  const ascLon = normDeg(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(latRad) * Math.sin(eps)) * 180 / Math.PI);
+  // Итерационный метод для промежуточных домов Плацидуса (11, 12, 2, 3)
+  function placidusCusp(offsetHours, factor) {
+    let ra = ramc + offsetHours * (Math.PI / 6);
+    for (let i = 0; i < 12; i++) {
+      const sinDecl = sinEps * Math.sin(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps));
+      const tanDecl = sinDecl / Math.sqrt(Math.max(1e-9, 1 - sinDecl * sinDecl));
+      const arg = Math.max(-0.9999, Math.min(0.9999, -tanLat * tanDecl));
+      const ad = Math.asin(arg);
+      ra = ramc + offsetHours * (Math.PI / 6) + factor * ad;
+    }
+    return normDeg(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps) * deg);
+  }
+
+  const c11 = placidusCusp(1, 1 / 3);
+  const c12 = placidusCusp(2, 2 / 3);
+  const c2  = placidusCusp(4, -2 / 3);
+  const c3  = placidusCusp(5, -1 / 3);
+
+  return [
+    asc,                // 1 дом (ASC)
+    c2,                 // 2 дом
+    c3,                 // 3 дом
+    normDeg(mc + 180),  // 4 дом (IC)
+    normDeg(c11 + 180), // 5 дом
+    normDeg(c12 + 180), // 6 дом
+    normDeg(asc + 180), // 7 дом (DSC)
+    normDeg(c2 + 180),  // 8 дом
+    normDeg(c3 + 180),  // 9 дом
+    mc,                 // 10 дом (MC)
+    c11,                // 11 дом
+    c12                 // 12 дом
+  ];
+}
+
+// Определение номера дома по реальным неравным секторам Плацидуса
+function findHouse(lon, cusps) {
+  const x = normDeg(lon);
+  for (let i = 0; i < 12; i++) {
+    const start = cusps[i];
+    const end = cusps[(i + 1) % 12];
+    if (start <= end) {
+      if (x >= start && x < end) return i + 1;
+    } else {
+      if (x >= start || x < end) return i + 1;
+    }
+  }
+  return 1;
+}
+
+// Геоцентрическая эклиптическая долгота планеты через Astronomy Engine
+function geoEclipticLon(body, time) {
+  if (body === "Moon") {
+    return normDeg(Astronomy.EclipticGeoMoon(time).lon);
+  }
+  const vec = Astronomy.GeoVector(body, time, true);
+  return normDeg(Astronomy.Ecliptic(vec).elon);
+}
+
+async function calcChart(name, dateStr, timeStr, cityStr) {
+  const geo = await resolveCity(cityStr);
+  const utcDate = localToUtcDate(dateStr, timeStr, geo.tz);
+  const astroTime = Astronomy.MakeTime(utcDate);
+
+  // Средний наклон эклиптики и местное звёздное время (RAMC)
+  const T = astroTime.ut / 36525.0;
+  const epsDeg = 23.4392911 - 0.0130042 * T;
+  const gmstHours = Astronomy.SiderealTime(astroTime);
+  const ramcDeg = normDeg(gmstHours * 15 + geo.lon);
+
+  const cusps = calcPlacidusCusps(ramcDeg, epsDeg, geo.lat);
+  const ascLon = cusps[0];
+  const mcLon = cusps[9];
+
+  // Высокоточные положения планет
+  const sunLon = geoEclipticLon("Sun", astroTime);
+  const moonLon = geoEclipticLon("Moon", astroTime);
+  const mercLon = geoEclipticLon("Mercury", astroTime);
+  const venusLon = geoEclipticLon("Venus", astroTime);
+  const marsLon = geoEclipticLon("Mars", astroTime);
+  const jupLon = geoEclipticLon("Jupiter", astroTime);
+  const satLon = geoEclipticLon("Saturn", astroTime);
+  const uraLon = geoEclipticLon("Uranus", astroTime);
+  const nepLon = geoEclipticLon("Neptune", astroTime);
+  const pluLon = geoEclipticLon("Pluto", astroTime);
+
+  // Фиктивные точки и узлы
+  const lilithLon = normDeg(83.353243 + 4069.013711 * T);
+  const selenaLon = normDeg(297.850 + 5142.857 * T);
+  const rahuLon = normDeg(125.044555 - 1934.136185 * T);
+  const ketuLon = normDeg(rahuLon + 180);
+  const chironLon = normDeg(209.35 + 0.01972 * astroTime.ut);
 
   const rawBodies = [
     { name: "Солнце", lon: sunLon, core: true },
@@ -120,11 +233,10 @@ function calcChart(name, dateStr, timeStr, cityStr) {
 
   const planets = rawBodies.map(p => {
     const info = formatLon(p.lon);
-    const house = Math.floor(normDeg(p.lon - ascLon) / 30) + 1;
+    const house = findHouse(p.lon, cusps);
     return { name: p.name, core: p.core, ...info, house };
   });
 
-  // Все мажорные и минорные аспекты с официальными глифами
   const aspectDefs = [
     { name: "Соединение", symbol: "☌", angle: 0, orb: 7, type: "conj" },
     { name: "Полуквадрат", symbol: "∠", angle: 45, orb: 2.5, type: "minor" },
@@ -139,7 +251,6 @@ function calcChart(name, dateStr, timeStr, cityStr) {
   const aspects = [];
   for (let i = 0; i < planets.length; i++) {
     for (let j = i + 1; j < planets.length; j++) {
-      // Исключаем тривиальную оппозицию Раху-Кету
       if ((planets[i].name === "Раху" && planets[j].name === "Кету") ||
           (planets[i].name === "Кету" && planets[j].name === "Раху")) continue;
 
@@ -164,7 +275,6 @@ function calcChart(name, dateStr, timeStr, cityStr) {
     }
   }
 
-  // Аналитика как на Astro-Online: достоинства + стихии + кресты
   const dignities = { domicile: [], exalt: [], exile: [], fall: [] };
   const elements = { fire: 0, earth: 0, air: 0, water: 0 };
   const crosses = { cardinal: 0, fixed: 0, mutable: 0 };
@@ -193,7 +303,6 @@ function calcChart(name, dateStr, timeStr, cityStr) {
     }
   });
 
-  // Учитываем ASC и MC в стихиях и крестах
   [ascLon, mcLon].forEach(ptLon => {
     const sIdx = Math.floor(normDeg(ptLon) / 30);
     const elMod = sIdx % 4;
@@ -210,9 +319,11 @@ function calcChart(name, dateStr, timeStr, cityStr) {
 
   return {
     name: name || "Карта",
-    input: { date: dateStr, time: timeStr, city: cityStr },
+    houseSystem: "Placidus",
+    input: { date: dateStr, time: timeStr, city: geo.name, tz: geo.tz },
     ascendant: formatLon(ascLon),
     mc: formatLon(mcLon),
+    cusps: cusps.map((c, idx) => ({ house: idx + 1, ...formatLon(c) })),
     planets,
     aspects,
     dignities,
@@ -230,7 +341,7 @@ module.exports = async (req, res) => {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const chart = calcChart(body.name, body.date, body.time, body.city);
+    const chart = await calcChart(body.name, body.date, body.time, body.city);
     return res.status(200).json({ chart });
   } catch (err) {
     return res.status(500).json({ error: err.message });
