@@ -32,13 +32,27 @@ const DIGNITIES = {
   "Плутон":   { domicile: [7], exalt: [0], exile: [1], fall: [6] }
 };
 
+// Веса для расчёта стихий и качеств по стандарту Astro-Online (сумма = 17)
+const ASTRO_ONLINE_WEIGHTS = {
+  "Солнце": 2,
+  "Луна": 2,
+  "Меркурий": 1.5,
+  "Венера": 1.5,
+  "Марс": 1.5,
+  "Юпитер": 1,
+  "Сатурн": 1,
+  "Уран": 1,
+  "Нептун": 1,
+  "Плутон": 1,
+  "Раху": 0.5,
+  "Лилит": 0.5
+  // + ASC (1.5) + MC (1) = ровно 17 баллов
+};
+
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 
-function normDeg(d) {
-  return ((d % 360) + 360) % 360;
-}
-
+function normDeg(d) { return ((d % 360) + 360) % 360; }
 function sinD(d) { return Math.sin(d * RAD); }
 function cosD(d) { return Math.cos(d * RAD); }
 
@@ -73,12 +87,7 @@ async function resolveCity(cityInput) {
       const data = await r.json();
       const hit = data?.results?.[0];
       if (hit && typeof hit.latitude === "number" && typeof hit.longitude === "number") {
-        return {
-          lat: hit.latitude,
-          lon: hit.longitude,
-          tz: hit.timezone || "Europe/Moscow",
-          name: hit.name || raw
-        };
+        return { lat: hit.latitude, lon: hit.longitude, tz: hit.timezone || "Europe/Moscow", name: hit.name || raw };
       }
     }
   } catch (e) {}
@@ -89,7 +98,6 @@ async function resolveCity(cityInput) {
 function localToUtcDate(dateStr, timeStr, timeZone) {
   const [y, m, d] = (dateStr || "1995-05-15").split("-").map(Number);
   const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
-
   const approxUtc = new Date(Date.UTC(y || 1995, (m || 5) - 1, d || 15, hh || 12, mm || 0, 0));
   try {
     const fmt = new Intl.DateTimeFormat("en-US", {
@@ -100,15 +108,10 @@ function localToUtcDate(dateStr, timeStr, timeZone) {
     });
     const parts = Object.fromEntries(fmt.formatToParts(approxUtc).map(p => [p.type, p.value]));
     const asIfUtc = Date.UTC(
-      Number(parts.year),
-      Number(parts.month) - 1,
-      Number(parts.day),
-      Number(parts.hour === "24" ? 0 : parts.hour),
-      Number(parts.minute),
-      Number(parts.second)
+      Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+      Number(parts.hour === "24" ? 0 : parts.hour), Number(parts.minute), Number(parts.second)
     );
-    const offsetMs = asIfUtc - approxUtc.getTime();
-    return new Date(approxUtc.getTime() - offsetMs);
+    return new Date(approxUtc.getTime() - (asIfUtc - approxUtc.getTime()));
   } catch (e) {
     return new Date(approxUtc.getTime() - 3 * 3600 * 1000);
   }
@@ -118,18 +121,15 @@ function dateToJulianDay(utcDate) {
   return utcDate.getTime() / 86400000 + 2440587.5;
 }
 
-// Решение уравнения Кеплера для точных орбит планет
 function solveKepler(Mdeg, e) {
   const M = normDeg(Mdeg) * RAD;
   let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
   for (let i = 0; i < 6; i++) {
-    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-    E -= dE;
+    E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   }
   return E;
 }
 
-// Гелиоцентрические эклиптические координаты (x, y, z) по орбитальным элементам
 function helioCoords(el, d) {
   const N = normDeg(el.N0 + el.Nd * d) * RAD;
   const i = (el.i0 + el.id * d) * RAD;
@@ -144,18 +144,16 @@ function helioCoords(el, d) {
   const v = Math.atan2(yv, xv);
   const r = Math.sqrt(xv * xv + yv * yv);
 
-  const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
-  const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
-  const zh = r * (Math.sin(v + w) * Math.sin(i));
-  return { x: xh, y: yh, z: zh, r, v, M, w, N };
+  return {
+    x: r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i)),
+    y: r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i))
+  };
 }
 
-// Расчёт всех планет с возмущениями (точность уровня астропроцессоров)
 function calcPlanetsMeeus(jd) {
-  const d = jd - 2451543.5; // Дни от 2000 Jan 0.0 UT
+  const d = jd - 2451543.5;
   const T = (jd - 2451545.0) / 36525.0;
 
-  // Солнце (Земля)
   const ws = normDeg(282.9404 + 4.70935e-5 * d);
   const es = 0.016709 - 1.151e-9 * d;
   const Ms = normDeg(356.0470 + 0.9856002585 * d);
@@ -168,7 +166,6 @@ function calcPlanetsMeeus(jd) {
   const xs = rs * cosD(sunLon);
   const ys = rs * sinD(sunLon);
 
-  // Луна с основными неравенствами (эвекция, вариация, годичное уравнение)
   const Nm = normDeg(125.1228 - 0.0529538083 * d);
   const im = 5.1454;
   const wm = normDeg(318.0634 + 0.1643573223 * d);
@@ -192,21 +189,13 @@ function calcPlanetsMeeus(jd) {
 
   moonLon = normDeg(
     moonLon
-    - 1.274 * sinD(Mm - 2 * D)
-    + 0.658 * sinD(2 * D)
-    - 0.186 * sinD(Ms)
-    - 0.059 * sinD(2 * Mm - 2 * D)
-    - 0.057 * sinD(Mm - 2 * D + Ms)
-    + 0.053 * sinD(Mm + 2 * D)
-    + 0.046 * sinD(2 * D - Ms)
-    + 0.041 * sinD(Mm - Ms)
-    - 0.035 * sinD(D)
-    - 0.031 * sinD(Mm + Ms)
-    - 0.015 * sinD(2 * F - 2 * D)
-    + 0.011 * sinD(Mm - 4 * D)
+    - 1.274 * sinD(Mm - 2 * D) + 0.658 * sinD(2 * D) - 0.186 * sinD(Ms)
+    - 0.059 * sinD(2 * Mm - 2 * D) - 0.057 * sinD(Mm - 2 * D + Ms)
+    + 0.053 * sinD(Mm + 2 * D) + 0.046 * sinD(2 * D - Ms)
+    + 0.041 * sinD(Mm - Ms) - 0.035 * sinD(D) - 0.031 * sinD(Mm + Ms)
+    - 0.015 * sinD(2 * F - 2 * D) + 0.011 * sinD(Mm - 4 * D)
   );
 
-  // Элементы орбит планет
   const ORBITS = {
     Mercury: { N0: 48.3313, Nd: 3.24587e-5, i0: 7.0047, id: 5.00e-8, w0: 29.1241, wd: 1.01444e-5, a0: 0.387098, ad: 0, e0: 0.205635, ed: 5.59e-10, M0: 168.6562, Md: 4.0923344368 },
     Venus:   { N0: 76.6799, Nd: 2.46590e-5, i0: 3.3946, id: 2.75e-8, w0: 54.8910, wd: 1.38374e-5, a0: 0.723330, ad: 0, e0: 0.006773, ed: -1.302e-9, M0: 48.0052, Md: 1.6021302244 },
@@ -226,59 +215,34 @@ function calcPlanetsMeeus(jd) {
   const venusLon = geoLon("Venus");
   const marsLon = geoLon("Mars");
 
-  // Юпитер, Сатурн, Уран с взаимными возмущениями
   const Mj = normDeg(ORBITS.Jupiter.M0 + ORBITS.Jupiter.Md * d);
   const Msa = normDeg(ORBITS.Saturn.M0 + ORBITS.Saturn.Md * d);
   const Mu = normDeg(ORBITS.Uranus.M0 + ORBITS.Uranus.Md * d);
 
   const jupLon = normDeg(
-    geoLon("Jupiter")
-    - 0.332 * sinD(2 * Mj - 5 * Msa - 67.6)
-    - 0.056 * sinD(2 * Mj - 2 * Msa + 21)
-    + 0.042 * sinD(3 * Mj - 5 * Msa + 21)
-    - 0.036 * sinD(Mj - 2 * Msa)
-    + 0.022 * cosD(Mj - Msa)
+    geoLon("Jupiter") - 0.332 * sinD(2 * Mj - 5 * Msa - 67.6) - 0.056 * sinD(2 * Mj - 2 * Msa + 21)
+    + 0.042 * sinD(3 * Mj - 5 * Msa + 21) - 0.036 * sinD(Mj - 2 * Msa) + 0.022 * cosD(Mj - Msa)
   );
-
   const satLon = normDeg(
-    geoLon("Saturn")
-    + 0.812 * sinD(2 * Mj - 5 * Msa - 67.6)
-    - 0.229 * cosD(2 * Mj - 4 * Msa - 2)
-    + 0.119 * sinD(Mj - 2 * Msa - 3)
-    + 0.046 * sinD(2 * Mj - 6 * Msa - 69)
+    geoLon("Saturn") + 0.812 * sinD(2 * Mj - 5 * Msa - 67.6) - 0.229 * cosD(2 * Mj - 4 * Msa - 2)
+    + 0.119 * sinD(Mj - 2 * Msa - 3) + 0.046 * sinD(2 * Mj - 6 * Msa - 69)
   );
-
   const uraLon = normDeg(
-    geoLon("Uranus")
-    + 0.040 * sinD(Msa - 2 * Mu + 6)
-    + 0.035 * sinD(Msa - 3 * Mu + 33)
-    - 0.015 * sinD(Mj - Mu + 20)
+    geoLon("Uranus") + 0.040 * sinD(Msa - 2 * Mu + 6) + 0.035 * sinD(Msa - 3 * Mu + 33) - 0.015 * sinD(Mj - Mu + 20)
   );
-
   const nepLon = geoLon("Neptune");
 
-  // Плутон (эфемериды Meeus)
   const S = 50.03 + 0.033459652 * d;
   const P = 238.95 + 0.003968789 * d;
   const lonHelioPlu = 238.9508 + 0.00400703 * d
-    - 19.799 * sinD(P) + 19.848 * cosD(P)
-    + 0.897 * sinD(2 * P) - 4.956 * cosD(2 * P)
-    + 0.610 * sinD(3 * P) + 1.211 * cosD(3 * P)
-    - 0.341 * sinD(4 * P) - 0.190 * cosD(4 * P)
-    + 0.128 * sinD(5 * P) - 0.034 * cosD(5 * P)
-    - 0.038 * sinD(6 * P) + 0.031 * cosD(6 * P)
+    - 19.799 * sinD(P) + 19.848 * cosD(P) + 0.897 * sinD(2 * P) - 4.956 * cosD(2 * P)
+    + 0.610 * sinD(3 * P) + 1.211 * cosD(3 * P) - 0.341 * sinD(4 * P) - 0.190 * cosD(4 * P)
+    + 0.128 * sinD(5 * P) - 0.034 * cosD(5 * P) - 0.038 * sinD(6 * P) + 0.031 * cosD(6 * P)
     + 0.020 * sinD(S - P) - 0.010 * cosD(S - P);
-  const latHelioPlu = -3.9082
-    - 5.453 * sinD(P) - 14.975 * cosD(P)
-    + 3.527 * sinD(2 * P) + 1.673 * cosD(2 * P)
-    - 1.051 * sinD(3 * P) + 0.328 * cosD(3 * P);
-  const rPlu = 40.72 + 6.68 * sinD(P) + 6.90 * cosD(P)
-    - 1.18 * sinD(2 * P) - 0.03 * cosD(2 * P);
-  const xhp = rPlu * cosD(lonHelioPlu) * cosD(latHelioPlu);
-  const yhp = rPlu * sinD(lonHelioPlu) * cosD(latHelioPlu);
-  const pluLon = normDeg(Math.atan2(ys + yhp, xs + xhp) * DEG);
+  const latHelioPlu = -3.9082 - 5.453 * sinD(P) - 14.975 * cosD(P) + 3.527 * sinD(2 * P) + 1.673 * cosD(2 * P);
+  const rPlu = 40.72 + 6.68 * sinD(P) + 6.90 * cosD(P) - 1.18 * sinD(2 * P) - 0.03 * cosD(2 * P);
+  const pluLon = normDeg(Math.atan2(ys + rPlu * sinD(lonHelioPlu) * cosD(latHelioPlu), xs + rPlu * cosD(lonHelioPlu) * cosD(latHelioPlu)) * DEG);
 
-  // Лилит, Селена, Узлы, Хирон
   const lilithLon = normDeg(83.353243 + 4069.013711 * T);
   const selenaLon = normDeg(297.850 + 5142.857 * T);
   const rahuLon = normDeg(125.044555 - 1934.136185 * T);
@@ -304,7 +268,6 @@ function calcPlanetsMeeus(jd) {
   ];
 }
 
-// Сетка домов Плацидуса (Placidus)
 function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
   const ramc = normDeg(ramcDeg) * RAD;
   const eps = epsDeg * RAD;
@@ -323,8 +286,7 @@ function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
       const sinDecl = sinEps * Math.sin(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps));
       const tanDecl = sinDecl / Math.sqrt(Math.max(1e-9, 1 - sinDecl * sinDecl));
       const arg = Math.max(-0.9999, Math.min(0.9999, -tanLat * tanDecl));
-      const ad = Math.asin(arg);
-      ra = ramc + offsetHours * (Math.PI / 6) + factor * ad;
+      ra = ramc + offsetHours * (Math.PI / 6) + factor * Math.asin(arg);
     }
     return normDeg(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps) * DEG);
   }
@@ -378,15 +340,15 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
     return { name: p.name, core: p.core, ...info, house };
   });
 
+  // Мажорные и минорные аспекты с кодами для отрисовки точных векторных символов
   const aspectDefs = [
-    { name: "Соединение", symbol: "☌", angle: 0, orb: 7, type: "conj" },
-    { name: "Полуквадрат", symbol: "∠", angle: 45, orb: 2.5, type: "minor" },
-    { name: "Секстиль", symbol: "⚹", angle: 60, orb: 5, type: "soft" },
-    { name: "Квадрат", symbol: "□", angle: 90, orb: 6, type: "hard" },
-    { name: "Трин", symbol: "△", angle: 120, orb: 6, type: "soft" },
-    { name: "Полутораквадрат", symbol: "⚼", angle: 135, orb: 2.5, type: "minor" },
-    { name: "Квинконс", symbol: "⚻", angle: 150, orb: 3, type: "minor" },
-    { name: "Оппозиция", symbol: "☍", angle: 180, orb: 7, type: "hard" }
+    { name: "Соединение", code: "conj", angle: 0, orb: 7, type: "conj" },
+    { name: "Секстиль", code: "sext", angle: 60, orb: 5, type: "soft" },
+    { name: "Квадрат", code: "sq", angle: 90, orb: 6, type: "hard" },
+    { name: "Трин", code: "trine", angle: 120, orb: 6, type: "soft" },
+    { name: "Оппозиция", code: "opp", angle: 180, orb: 7, type: "hard" },
+    { name: "Квинконс", code: "quinc", angle: 150, orb: 2.5, type: "minor" },
+    { name: "Полуквадрат", code: "semi", angle: 45, orb: 2, type: "minor" }
   ];
 
   const aspects = [];
@@ -399,14 +361,14 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
       if (diff > 180) diff = 360 - diff;
 
       for (const a of aspectDefs) {
-        const orbLimit = (planets[i].core && planets[j].core) ? a.orb : Math.min(a.orb, 3);
+        const orbLimit = (planets[i].core && planets[j].core) ? a.orb : Math.min(a.orb, 2.5);
         const orb = Math.abs(diff - a.angle);
         if (orb <= orbLimit) {
           aspects.push({
             p1: planets[i].name,
             p2: planets[j].name,
             aspect: a.name,
-            symbol: a.symbol,
+            code: a.code,
             type: a.type,
             orb: Number(orb.toFixed(1))
           });
@@ -416,9 +378,23 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
     }
   }
 
+  // Точный подсчёт стихий и качеств по весовой шкале Astro-Online (сумма = 17)
   const dignities = { domicile: [], exalt: [], exile: [], fall: [] };
-  const elements = { fire: 0, earth: 0, air: 0, water: 0 };
-  const crosses = { cardinal: 0, fixed: 0, mutable: 0 };
+  const rawEl = { fire: 0, earth: 0, air: 0, water: 0 };
+  const rawCr = { cardinal: 0, fixed: 0, mutable: 0 };
+
+  function addSignPoints(signIdx, weight) {
+    const elMod = signIdx % 4;
+    if (elMod === 0) rawEl.fire += weight;
+    else if (elMod === 1) rawEl.earth += weight;
+    else if (elMod === 2) rawEl.air += weight;
+    else rawEl.water += weight;
+
+    const crMod = signIdx % 3;
+    if (crMod === 0) rawCr.cardinal += weight;
+    else if (crMod === 1) rawCr.fixed += weight;
+    else rawCr.mutable += weight;
+  }
 
   planets.forEach(p => {
     const dRule = DIGNITIES[p.name];
@@ -429,34 +405,27 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
       if (dRule.fall.includes(p.signIndex)) dignities.fall.push(p.name);
     }
 
-    if (p.core) {
-      const weight = (p.name === "Солнце" || p.name === "Луна") ? 2 : 1;
-      const elMod = p.signIndex % 4;
-      if (elMod === 0) elements.fire += weight;
-      else if (elMod === 1) elements.earth += weight;
-      else if (elMod === 2) elements.air += weight;
-      else elements.water += weight;
-
-      const crMod = p.signIndex % 3;
-      if (crMod === 0) crosses.cardinal += weight;
-      else if (crMod === 1) crosses.fixed += weight;
-      else crosses.mutable += weight;
-    }
+    const w = ASTRO_ONLINE_WEIGHTS[p.name];
+    if (w) addSignPoints(p.signIndex, w);
   });
 
-  [ascLon, mcLon].forEach(ptLon => {
-    const sIdx = Math.floor(normDeg(ptLon) / 30);
-    const elMod = sIdx % 4;
-    if (elMod === 0) elements.fire += 1;
-    else if (elMod === 1) elements.earth += 1;
-    else if (elMod === 2) elements.air += 1;
-    else elements.water += 1;
+  addSignPoints(Math.floor(normDeg(ascLon) / 30), 1.5);
+  addSignPoints(Math.floor(normDeg(mcLon) / 30), 1.0);
 
-    const crMod = sIdx % 3;
-    if (crMod === 0) crosses.cardinal += 1;
-    else if (crMod === 1) crosses.fixed += 1;
-    else crosses.mutable += 1;
-  });
+  // Округление до целых с сохранением точной суммы = 17
+  function roundKeepSum17(obj) {
+    const keys = Object.keys(obj);
+    const floors = {};
+    let sum = 0;
+    keys.forEach(k => { floors[k] = Math.floor(obj[k]); sum += floors[k]; });
+    const sorted = [...keys].sort((a, b) => (obj[b] - floors[b]) - (obj[a] - floors[a]));
+    let rem = Math.max(0, 17 - sum);
+    for (let i = 0; i < rem; i++) floors[sorted[i % sorted.length]] += 1;
+    return floors;
+  }
+
+  const elements = roundKeepSum17(rawEl);
+  const crosses = roundKeepSum17(rawCr);
 
   return {
     name: name || "Карта",
