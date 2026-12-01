@@ -1,8 +1,5 @@
 {
   "name": "astrology-miniapp",
-  "version": "2.0.0",
-  "private": true,
-  "dependencies": {
-    "astronomy-engine": "^2.1.19"
-  }
+  "version": "3.0.0",
+  "private": true
 }
