@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Наталка</title>
+  <title>Oracul</title>
+  <link rel="icon" type="image/png" href="/free-icon-wizard-2332801.png" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -52,7 +53,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--bg);
       flex-shrink: 0;
@@ -73,9 +74,26 @@
     }
     .icon-btn:active { background: var(--surface-2); }
 
-    .header-center { text-align: center; min-width: 0; }
-    .header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-    .header-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(223, 180, 82, 0.45);
+      padding: 3px;
+      object-fit: contain;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(223, 180, 82, 0.16);
+    }
+    .header-text { text-align: left; min-width: 0; }
+    .header-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; line-height: 1.1; }
+    .header-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .theme-switch {
       display: flex;
@@ -371,19 +389,20 @@
     }
     .msg-ai-row { display: flex; gap: 9px; align-items: flex-start; max-width: 94%; }
     .msg-avatar {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--accent);
+      border: 1px solid rgba(223, 180, 82, 0.45);
+      padding: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
       flex-shrink: 0;
       margin-top: 2px;
+      overflow: hidden;
     }
+    .msg-avatar img { width: 100%; height: 100%; object-fit: contain; }
     .msg-ai {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -469,6 +488,21 @@
     }
     .drawer.open { transform: translateX(0); }
 
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .drawer-brand img {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid rgba(223, 180, 82, 0.45);
+      padding: 2px;
+      object-fit: contain;
+    }
+
     .drawer-nav {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -549,7 +583,6 @@
       cursor: pointer;
     }
 
-    /* SAVED PROFILES WITH SUN SIGN ICON ON THE LEFT */
     .saved-row {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -600,8 +633,11 @@
   </button>
 
   <div class="header-center">
-    <div class="header-title" id="topTitle">Наталка</div>
-    <div class="header-sub" id="topSub">Загрузка...</div>
+    <img class="brand-logo" src="/free-icon-wizard-2332801.png" alt="Oracul" />
+    <div class="header-text">
+      <div class="header-title" id="topTitle">Oracul</div>
+      <div class="header-sub" id="topSub">Загрузка...</div>
+    </div>
   </div>
 
   <div class="theme-switch">
@@ -630,17 +666,17 @@
     <div class="wheel-box" id="wheelBox"></div>
   </section>
 
-  <!-- КОРОТКАЯ СВОДКА ТЕКУЩЕГО РАСКЛАДА (ДЛЯ НОВИЧКА ИЛИ РЕЖИМА "ТЕКУЩЕЕ") -->
+  <!-- КОРОТКАЯ СВОДКА ТЕКУЩЕГО РАСКЛАДА -->
   <section class="current-brief" id="currentBrief">
     <div class="brief-badge">Текущий расклад неба</div>
     <div class="brief-text" id="briefText">Считаем текущее положение планет...</div>
   </section>
 
-  <!-- ГОТОВАЯ ОТКРЫТАЯ ФОРМА СОЗДАНИЯ СВОЕЙ КАРТЫ ПРЯМО НА ГЛАВНОЙ (ПОКА НЕТ СВОЕЙ КАРТЫ) -->
+  <!-- ГОТОВАЯ ОТКРЫТАЯ ФОРМА СОЗДАНИЯ СВОЕЙ КАРТЫ ПРЯМО НА ГЛАВНОЙ -->
   <section class="home-form-card" id="homeFormCard">
     <div>
       <div class="home-form-title">Сделай свою натальную карту</div>
-      <div class="home-form-sub">Введи дату, время и город рождения — сразу откроются твои аспекты, паразиты карты, разборы по деньгам и чат с нейросетью.</div>
+      <div class="home-form-sub">Введи дату, время и город рождения — сразу откроются твои аспекты, паразиты карты, разборы по деньгам и чат с Oracul.</div>
     </div>
     <div>
       <div class="lbl">Имя</div>
@@ -661,7 +697,7 @@
     </div>
   </section>
 
-  <!-- ТЕХНИЧЕСКАЯ АНАЛИТИКА (ТОЛЬКО КОГДА ОТКРЫТА ЛИЧНАЯ НАТАЛЬНАЯ КАРТА) -->
+  <!-- ТЕХНИЧЕСКАЯ АНАЛИТИКА (ДЛЯ ЛИЧНОЙ КАРТЫ) -->
   <section class="astro-sheet" id="astroSheet">
     <div class="sheet-card">
       <div class="sheet-head">
@@ -693,7 +729,7 @@
     </div>
   </section>
 
-  <!-- 8 СЦЕНАРИЕВ И БОЛЕЙ (ТОЛЬКО КОГДА ОТКРЫТА ЛИЧНАЯ КАРТА) -->
+  <!-- 8 СЦЕНАРИЕВ И БОЛЕЙ -->
   <section class="topics-section" id="topicsSection">
     <div class="section-label">Главные разборы по жизни (8 сценариев)</div>
     <div class="topics-grid">
@@ -780,16 +816,19 @@
 <div class="chat-dock" id="chatDock">
   <div class="chips" id="chips"></div>
   <div class="input-row">
-    <input class="input-field" id="qInput" maxlength="220" placeholder="Задай вопрос нейросети (до 220 симв.)..." />
+    <input class="input-field" id="qInput" maxlength="220" placeholder="Задай вопрос Oracul (до 220 симв.)..." />
     <button class="send-btn" id="sendBtn">↑</button>
   </div>
 </div>
 
-<!-- БУРГЕР-МЕНЮ (ЛИЧНЫЙ КАБИНЕТ) -->
+<!-- БУРГЕР-МЕНЮ (ЛИЧНЫЙ КАБИНЕТ ORACUL) -->
 <div class="backdrop" id="backdrop"></div>
 <aside class="drawer" id="drawer">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <strong style="font-size:15px;">Личный кабинет</strong>
+    <div class="drawer-brand">
+      <img src="/free-icon-wizard-2332801.png" alt="Oracul" />
+      <strong style="font-size:15.5px;">Oracul</strong>
+    </div>
     <button class="icon-btn" id="menuClose">✕</button>
   </div>
 
@@ -974,7 +1013,7 @@
   };
 
   let state = {
-    mode: "charts", // "current" | "charts" | "synastry" | "tarot"
+    mode: "charts",
     charts: JSON.parse(localStorage.getItem(KEY_CHARTS) || "[]"),
     activeId: localStorage.getItem(KEY_ACTIVE) || "",
     dailyMsk: null,
@@ -1013,7 +1052,6 @@
   nightBtn.onclick = () => applyTheme("night");
   if (localStorage.getItem("astro_v11_theme") === "day") applyTheme("day");
 
-  // BURGER DRAWER
   const drawer = document.getElementById("drawer");
   const backdrop = document.getElementById("backdrop");
 
@@ -1034,7 +1072,6 @@
   document.querySelectorAll(".menu-tab").forEach(btn => { btn.onclick = () => openDrawerTab(btn.dataset.tab); });
   document.getElementById("guideToCreateBtn").onclick = () => { openDrawerTab("charts"); setTimeout(() => document.getElementById("fName").focus(), 160); };
 
-  // ПУНКТ "ТЕКУЩЕЕ" В БУРГЕР-МЕНЮ
   document.getElementById("openCurrentSkyBtn").onclick = async () => {
     state.mode = "current";
     if (!state.dailyMsk) await loadDailyChart();
@@ -1050,7 +1087,6 @@
     };
   });
 
-  // ==================== ASTRO-ONLINE STYLE SVG WHEEL ====================
   const wheelBox = document.getElementById("wheelBox");
   const qInput = document.getElementById("qInput");
   const aspectGrid = document.getElementById("aspectGrid");
@@ -1184,7 +1220,6 @@
     out += `</svg>`;
     wheelBox.innerHTML = out;
 
-    // Если показывается "Текущее" — генерируем короткую сводку дня и не рендерим лишние таблицы
     if (isShowingCurrent()) {
       const sun = chart.planets.find(p => p.name === "Солнце");
       const moon = chart.planets.find(p => p.name === "Луна");
@@ -1195,7 +1230,6 @@
       return;
     }
 
-    // 1. АСПЕКТЫ (ДЛЯ ЛИЧНОЙ КАРТЫ)
     aspectGrid.classList.remove("expanded");
     aspectGrid.innerHTML = "";
     const aspects = chart.aspects || [];
@@ -1215,7 +1249,6 @@
       toggleAspBtn.style.display = "none";
     }
 
-    // 2. ПЛАНЕТЫ И ФИКТИВНЫЕ ТОЧКИ (ПО УМОЛЧАНИЮ ТОЛЬКО СОЛНЦЕ И ЛУНА)
     planetsTable.classList.remove("expanded");
     planetsTable.innerHTML = chart.planets.map(p => {
       const isLuminar = p.name === "Солнце" || p.name === "Луна";
@@ -1235,7 +1268,6 @@
       togglePlBtn.style.display = "none";
     }
 
-    // 3. ПАРАЗИТЫ КАРТЫ
     const parasiteWrap = document.getElementById("parasiteList");
     parasiteWrap.innerHTML = "";
     PARASITE_META.forEach(pm => {
@@ -1322,7 +1354,6 @@
     }
   }
 
-  // СОЗДАНИЕ КАРТЫ ПРЯМО С ГЛАВНОЙ СТРАНИЦЫ
   document.getElementById("homeCreateBtn").onclick = () => {
     const name = document.getElementById("hName").value.trim() || (tgUser?.first_name || "Моя карта");
     const date = document.getElementById("hDate").value || "1995-05-15";
@@ -1331,7 +1362,6 @@
     createAndSaveChart(name, date, time, city, document.getElementById("homeCreateBtn"), "Сделать свою натальную карту");
   };
 
-  // СОЗДАНИЕ КАРТЫ ИЗ БУРГЕР-МЕНЮ
   document.getElementById("saveChartBtn").onclick = () => {
     const name = document.getElementById("fName").value.trim() || (tgUser?.first_name || "Новая карта");
     const date = document.getElementById("fDate").value || "1995-05-15";
@@ -1434,11 +1464,9 @@
     const showingCurrent = isShowingCurrent();
     const hasPersonal = state.charts.length > 0;
 
-    // Новичок (или режим "Текущее"): показываем только круг + короткую сводку + форму создания (если карт ещё нет)
     document.getElementById("currentBrief").classList.toggle("show", showingCurrent);
     document.getElementById("homeFormCard").classList.toggle("show", !hasPersonal);
 
-    // Личная карта: показываем техническую часть (аспекты, планеты, паразиты), 8 сценариев и чат
     document.getElementById("astroSheet").classList.toggle("show", !showingCurrent);
     document.getElementById("topicsSection").classList.toggle("show", !showingCurrent);
     document.getElementById("chatDock").classList.toggle("show", !showingCurrent);
@@ -1447,8 +1475,8 @@
 
     const title = document.getElementById("topTitle"), sub = document.getElementById("topSub");
     if (showingCurrent) {
-      title.textContent = "Текущее";
-      sub.textContent = ch ? `Москва · ${ch.input.date.split("-").reverse().join(".")}` : "Загрузка...";
+      title.textContent = "Oracul";
+      sub.textContent = ch ? `Текущее · ${ch.input.date.split("-").reverse().join(".")}` : "Загрузка...";
     } else if (state.mode === "synastry") {
       title.textContent = "Синастрия";
       const a = state.charts.find(x => x.id === state.syn1) || ch;
@@ -1458,7 +1486,7 @@
       title.textContent = "Аркан Таро";
       sub.textContent = `${state.tarot.name}${ch ? " · " + ch.name : ""}`;
     } else {
-      title.textContent = "Наталка";
+      title.textContent = "Oracul";
       sub.textContent = ch ? `${ch.name} · ${ch.input.date.split("-").reverse().join(".")}` : "Ожидание расчёта";
     }
 
@@ -1496,7 +1524,7 @@
     const r = document.createElement("div");
     r.className = "msg-ai-row";
     r.innerHTML = `
-      <div class="msg-avatar">☉\uFE0E</div>
+      <div class="msg-avatar"><img src="/free-icon-wizard-2332801.png" alt="Oracul" /></div>
       <div class="msg-ai">
         ${esc(txt)}
         <div class="msg-ctx">Контекст: ${esc(ctx)}</div>
