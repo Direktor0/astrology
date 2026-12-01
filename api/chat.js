@@ -45,11 +45,16 @@ module.exports = async (req, res) => {
 4. Опирайся только на эти данные:
 ${contextSummary}`;
 
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
+    const candidates = [
+      { model: "gemini-3.5-flash-lite", thinkingLevel: "minimal" },
+      { model: "gemini-3.8-flash", thinkingLevel: "low" },
+      { model: "gemini-4-hydrogen", thinkingLevel: "low" }
+    ];
+
     let lastError = "Модель временно перегружена, попробуй ещё раз.";
 
-    for (const model of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    for (const item of candidates) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${item.model}:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -58,16 +63,17 @@ ${contextSummary}`;
           contents: [{ role: "user", parts: [{ text: message }] }],
           generationConfig: {
             temperature: 0.45,
-            maxOutputTokens: 800,
-            thinkingConfig: { thinkingBudget: 0 }
+            maxOutputTokens: 1024,
+            thinkingConfig: { thinkingLevel: item.thinkingLevel }
           }
         })
       });
 
       const data = await response.json();
       if (response.ok) {
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Нет ответа от движка.";
-        return res.status(200).json({ reply });
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const reply = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim();
+        if (reply) return res.status(200).json({ reply });
       }
       lastError = `Ошибка API (${response.status}): ${data?.error?.message || "сбой"}`;
     }
