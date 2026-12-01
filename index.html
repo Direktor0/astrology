@@ -111,6 +111,7 @@
       gap: 12px;
     }
 
+    /* STATIC WHEEL ON BACKGROUND */
     .wheel-naked {
       display: flex;
       flex-direction: column;
@@ -135,6 +136,7 @@
     }
     .wheel-box svg { width: 100%; height: 100%; display: block; }
 
+    /* ANALYTICS CARDS */
     .astro-sheet { display: flex; flex-direction: column; gap: 8px; }
 
     .sheet-card {
@@ -144,39 +146,55 @@
       padding: 10px 11px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
     .sheet-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11.5px;
+      gap: 8px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
 
-    .aspect-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-    .asp-pill {
+    /* COMPACT ASPECTS GRID (SYMBOLS ONLY: [PLANET] [ASPECT] [PLANET]) */
+    .aspect-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .asp-cell {
       background: var(--bg);
       border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12px;
-      padding: 5px 8px;
-      border-radius: 8px;
-      display: inline-flex;
+      border-radius: 9px;
+      padding: 7px 6px;
+      display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 7px;
       cursor: pointer;
+      color: var(--text);
     }
-    .asp-pill:active { background: var(--surface-2); }
-    .asp-sym { font-weight: 800; font-size: 13.5px; line-height: 1; }
-    .asp-hard .asp-sym { color: var(--hard); }
-    .asp-soft .asp-sym { color: var(--soft); }
-    .asp-minor .asp-sym { color: var(--minor); }
-    .asp-conj .asp-sym { color: var(--accent); }
+    .asp-cell:active { background: var(--surface-2); }
+    .asp-cell.hidden-asp { display: none; }
+    .aspect-grid.expanded .asp-cell.hidden-asp { display: flex; }
 
+    .toggle-asp-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* ELEMENTS, CROSSES, DIGNITIES */
     .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .stat-cell {
       background: var(--bg);
@@ -200,15 +218,17 @@
     .dig-title { color: var(--accent); font-weight: 700; font-size: 11px; margin-bottom: 2px; }
     .dig-val { color: var(--text); line-height: 1.3; }
 
+    /* PLANETS TABLE */
     .planets-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .planets-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); }
+    .planets-table td { padding: 5.5px 4px; border-bottom: 1px solid var(--border); }
     .planets-table tr:last-child td { border-bottom: none; }
     .planets-table tr { cursor: pointer; }
     .planets-table tr:active { background: var(--surface-2); }
-    .td-name { font-weight: 700; color: var(--text); }
+    .td-name { font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
     .td-pos { color: var(--accent); font-variant-numeric: tabular-nums; }
     .td-house { text-align: right; color: var(--muted); }
 
+    /* ONBOARDING & TOPICS */
     .onboard-cta {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -287,6 +307,7 @@
     .t-purpose { border-left-color: #4da6e0; }
     .t-purpose .topic-head svg { color: #4da6e0; }
 
+    /* TAROT & CHAT */
     .tarot-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -402,6 +423,7 @@
       flex-shrink: 0;
     }
 
+    /* DRAWER */
     .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 40; display: none; }
     .backdrop.open { display: block; }
     .drawer {
@@ -522,6 +544,7 @@
 
 <main class="scroll-area" id="feed">
 
+  <!-- СТАТИЧНЫЙ НАТАЛЬНЫЙ КРУГ -->
   <section class="wheel-naked" id="wheelSection">
     <div class="wheel-caption">
       <strong id="wName">Карта дня · Москва</strong>
@@ -530,32 +553,38 @@
     <div class="wheel-box" id="wheelBox"></div>
   </section>
 
+  <!-- АНАЛИТИКА ПОД КРУГОМ -->
   <section class="astro-sheet" id="astroSheet">
+    <!-- 1. АСПЕКТЫ (ТОЛЬКО СИМВОЛЫ ПЛАНЕТ И ВЗАИМОДЕЙСТВИЙ, СВОРАЧИВАЕМЫЙ СПИСОК) -->
     <div class="sheet-card">
       <div class="sheet-head">
         <span>Аспекты карты</span>
-        <span id="selectedReadout" style="color:var(--accent);text-transform:none;">Тапни на планету или аспект</span>
+        <span id="selectedReadout" style="color:var(--accent);text-transform:none;font-size:11px;">Нажми на ячейку</span>
       </div>
-      <div class="aspect-pills" id="aspectPills"></div>
+      <div class="aspect-grid" id="aspectGrid"></div>
+      <button class="toggle-asp-btn" id="toggleAspBtn" style="display:none;">Показать все аспекты</button>
     </div>
 
+    <!-- 2. СТИХИИ, КАЧЕСТВА И ДОСТОИНСТВА -->
     <div class="sheet-card">
-      <div class="sheet-head"><span>Стихии, кресты и достоинства</span></div>
+      <div class="sheet-head"><span>Стихии, качества и достоинства</span></div>
       <div class="stat-grid" id="elementsGrid"></div>
       <div class="cross-row" id="crossesGrid"></div>
       <div class="dig-list" id="dignitiesGrid"></div>
     </div>
 
+    <!-- 3. ПЛАНЕТЫ И ФИКТИВНЫЕ ТОЧКИ -->
     <div class="sheet-card">
-      <div class="sheet-head"><span>Планеты, узлы и фиктивные точки</span></div>
+      <div class="sheet-head"><span>Планеты и фиктивные точки</span></div>
       <table class="planets-table" id="planetsTable"></table>
     </div>
   </section>
 
+  <!-- ПРЕДЛОЖЕНИЕ СДЕЛАТЬ СВОЮ КАРТУ -->
   <section class="onboard-cta" id="onboardCta">
     <div>
       <div class="onboard-title">Сейчас показана общая карта дня по Москве</div>
-      <div class="onboard-desc">Чтобы нейросеть разбирала твои деньги, отношения и сценарии — вбей дату, время и любой город рождения.</div>
+      <div class="onboard-desc">Чтобы нейросеть разбирала твои деньги, отношения и сценарии — вбей дату, время и город рождения.</div>
     </div>
     <div class="onboard-btns">
       <button class="btn-gold" id="ctaCreateBtn">+ Сделать свою наталку</button>
@@ -563,6 +592,7 @@
     </div>
   </section>
 
+  <!-- ГЛАВНЫЕ ВОПРОСЫ ПО ЖИЗНИ -->
   <section class="topics-section" id="topicsSection">
     <div class="section-label">Главные вопросы по жизни</div>
     <div class="topics-grid">
@@ -608,6 +638,7 @@
     </div>
   </section>
 
+  <!-- АРКАН ТАРО -->
   <section class="tarot-card" id="tarotCardBox">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <span class="tarot-title" id="tarotName">Аркан не вытянут</span>
@@ -672,7 +703,7 @@
     </div>
     <div class="lesson-card">
       <strong>Графа 3 · Аспекты</strong>
-      Связи между планетами в градусах: квадраты (□) и оппозиции (☍) дают напряжение и рост, трины (△) и секстили (⚹) — поток, соединения (☌) — сплав.
+      Связи между планетами в градусах: квадраты и оппозиции дают напряжение и рост, трины и секстили — поток, соединения — сплав.
     </div>
     <button class="sub-btn" id="guideToCreateBtn">Понял, ввести свою карту</button>
   </div>
@@ -700,45 +731,68 @@
   const scope = tgUser?.id ? `tg_${tgUser.id}` : "web_guest";
   document.getElementById("tgUid").textContent = tgUser?.id || "guest";
 
-  const KEY_CHARTS = `astro_v6_charts_${scope}`;
-  const KEY_ACTIVE = `astro_v6_active_${scope}`;
+  const KEY_CHARTS = `astro_v8_charts_${scope}`;
+  const KEY_ACTIVE = `astro_v8_active_${scope}`;
 
   const ZODIAC_GLYPHS = ["♈\uFE0E","♉\uFE0E","♊\uFE0E","♋\uFE0E","♌\uFE0E","♍\uFE0E","♎\uFE0E","♏\uFE0E","♐\uFE0E","♑\uFE0E","♒\uFE0E","♓\uFE0E"];
 
-  const BODY_GLYPHS = {
-    "Солнце": "☉\uFE0E",
-    "Луна": "☽\uFE0E",
-    "Меркурий": "☿\uFE0E",
-    "Венера": "♀\uFE0E",
-    "Марс": "♂\uFE0E",
-    "Юпитер": "♃\uFE0E",
-    "Сатурн": "♄\uFE0E",
-    "Уран": "♅\uFE0E",
-    "Нептун": "♆\uFE0E",
-    "Лилит": "⚸\uFE0E",
-    "Селена": "⚹\uFE0E",
-    "Раху": "☊\uFE0E",
-    "Кету": "☋\uFE0E",
-    "Хирон": "⚷\uFE0E"
+  // 100% ВЕКТОРНЫЕ ИКОНКИ ВСЕХ ПЛАНЕТ, УЗЛОВ, ЛИЛИТ, СЕЛЕНЫ И ХИРОНА (НИКАКИХ КВАДРАТИКОВ ШРИФТА)
+  const BODY_PATHS = {
+    "Солнце":   `<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`,
+    "Луна":     `<path d="M15.5 4.5a8 8 0 1 0 3.5 14.5 6.5 6.5 0 0 1-3.5-14.5z"/>`,
+    "Меркурий": `<circle cx="12" cy="11" r="4.2"/><path d="M8.5 5a4 4 0 0 0 7 0"/><line x1="12" y1="15.2" x2="12" y2="21"/><line x1="9" y1="18.2" x2="15" y2="18.2"/>`,
+    "Венера":   `<circle cx="12" cy="9" r="5"/><line x1="12" y1="14" x2="12" y2="21"/><line x1="8.5" y1="17.8" x2="15.5" y2="17.8"/>`,
+    "Марс":     `<circle cx="10" cy="14" r="5"/><line x1="13.6" y1="10.4" x2="19.5" y2="4.5"/><polyline points="14.5 4.5 19.5 4.5 19.5 9.5"/>`,
+    "Юпитер":   `<path d="M7 7.5c0-2 1.8-3.2 3.5-3.2 2 0 3.3 1.4 3.3 3.4 0 2.5-3.3 4.3-6.8 6.3h11"/><line x1="15.5" y1="9.5" x2="15.5" y2="20"/>`,
+    "Сатурн":   `<line x1="8.5" y1="4" x2="8.5" y2="19"/><line x1="6" y1="7.5" x2="11.5" y2="7.5"/><path d="M8.5 12c1.5-1.8 4.8-2 5.8.2.8 1.8-.8 3.6-1.3 5-.4 1.2.4 2.3 1.8 2.3 1.1 0 2-.7 2.4-1.6"/>`,
+    "Уран":     `<circle cx="12" cy="17.5" r="3"/><line x1="12" y1="14.5" x2="12" y2="5"/><line x1="7.5" y1="6.5" x2="7.5" y2="13.5"/><line x1="16.5" y1="6.5" x2="16.5" y2="13.5"/><line x1="7.5" y1="10" x2="16.5" y2="10"/>`,
+    "Нептун":   `<path d="M6.5 6.5v4.5a5.5 5.5 0 0 0 11 0V6.5"/><line x1="12" y1="4.5" x2="12" y2="20.5"/><line x1="8.5" y1="17" x2="15.5" y2="17"/>`,
+    "Плутон":   `<circle cx="12" cy="7" r="3.5"/><path d="M6.5 8.5a5.5 5.5 0 0 0 11 0"/><line x1="12" y1="14" x2="12" y2="21.5"/><line x1="8.5" y1="18" x2="15.5" y2="18"/>`,
+    "Лилит":    `<path d="M14.5 4.5a6.5 6.5 0 1 0 0 11 5.2 5.2 0 0 1 0-11z" fill="currentColor"/><line x1="12" y1="15.5" x2="12" y2="21.5"/><line x1="9" y1="18.8" x2="15" y2="18.8"/>`,
+    "Селена":   `<path d="M10 4.5a6.5 6.5 0 1 1 0 11 5.2 5.2 0 0 0 0-11z"/><line x1="12" y1="15.5" x2="12" y2="21.5"/><line x1="9" y1="18.8" x2="15" y2="18.8"/>`,
+    "Раху":     `<circle cx="7" cy="17.5" r="2.3"/><circle cx="17" cy="17.5" r="2.3"/><path d="M8.5 15.6A6 6 0 1 1 15.5 15.6"/>`,
+    "Кету":     `<circle cx="7" cy="6.5" r="2.3"/><circle cx="17" cy="6.5" r="2.3"/><path d="M8.5 8.4A6 6 0 1 0 15.5 8.4"/>`,
+    "Хирон":    `<circle cx="12" cy="17" r="3.5"/><line x1="12" y1="13.5" x2="12" y2="4.5"/><polyline points="16.5 5.5 12 9.5 16.5 13"/>`
   };
 
-  function getBodyGlyphHtml(name) {
-    if (name === "Плутон") {
-      return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-2px;"><circle cx="12" cy="7" r="3.5"/><path d="M6.5 8.5a5.5 5.5 0 0 0 11 0"/><line x1="12" y1="14" x2="12" y2="22"/><line x1="8.5" y1="18.5" x2="15.5" y2="18.5"/></svg>`;
-    }
-    return BODY_GLYPHS[name] || name[0];
+  function getBodyIconHtml(name, size = 14) {
+    const p = BODY_PATHS[name] || `<circle cx="12" cy="12" r="5"/>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:inline-block;vertical-align:middle;">${p}</svg>`;
   }
 
-  function getBodySvgMarkup(name, x, y, color) {
-    if (name === "Плутон") {
-      return `<g transform="translate(${(x - 7).toFixed(1)}, ${(y - 7).toFixed(1)}) scale(0.58)" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round">
-        <circle cx="12" cy="7" r="3.5"/>
-        <path d="M6.5 8.5a5.5 5.5 0 0 0 11 0"/>
-        <line x1="12" y1="14" x2="12" y2="22"/>
-        <line x1="8.5" y1="18.5" x2="15.5" y2="18.5"/>
-      </g>`;
+  function getBodySvgGroup(name, x, y, color) {
+    const p = BODY_PATHS[name] || `<circle cx="12" cy="12" r="5"/>`;
+    return `<g transform="translate(${(x - 7.5).toFixed(1)}, ${(y - 7.5).toFixed(1)}) scale(0.625)" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:${color};">${p}</g>`;
+  }
+
+  // ОБЩЕПРИНЯТЫЕ ВЕКТОРНЫЕ СИМВОЛЫ АСПЕКТОВ (КАК НА ASTRO-ONLINE)
+  function getAspectIconHtml(code, size = 14) {
+    if (code === "conj") {
+      // Соединение (кружок + хвостик вверх вправо)
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#dfb452" stroke-width="2.3" stroke-linecap="round"><circle cx="9.5" cy="14.5" r="4.5"/><line x1="12.7" y1="11.3" x2="19.5" y2="4.5"/></svg>`;
     }
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${color}" font-family="serif" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">${BODY_GLYPHS[name] || name[0]}</text>`;
+    if (code === "sext") {
+      // Секстиль (6-лучевая звезда)
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#4ca3dd" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="4" x2="12" y2="20"/><line x1="5.1" y1="8" x2="18.9" y2="16"/><line x1="18.9" y1="8" x2="5.1" y2="16"/></svg>`;
+    }
+    if (code === "sq") {
+      // Квадрат
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="2.3" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12"/></svg>`;
+    }
+    if (code === "trine") {
+      // Трин (равносторонний треугольник)
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#4ca3dd" stroke-width="2.3" stroke-linejoin="round"><polygon points="12 5 20 19 4 19"/></svg>`;
+    }
+    if (code === "opp") {
+      // Оппозиция (два кружка, соединённые линией)
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="2.2" stroke-linecap="round"><circle cx="6.5" cy="17.5" r="3.5"/><circle cx="17.5" cy="6.5" r="3.5"/><line x1="9" y1="15" x2="15" y2="9"/></svg>`;
+    }
+    if (code === "quinc") {
+      // Квинконс 150°
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#4eb883" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="9" x2="19" y2="9"/><polyline points="7 16 12 9 17 16"/></svg>`;
+    }
+    // Полуквадрат 45°
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#4eb883" stroke-width="2.2" stroke-linecap="round"><polyline points="17 6 7 18 19 18"/></svg>`;
   }
 
   const ARCANA = [
@@ -798,13 +852,13 @@
     document.body.classList.toggle("light", mode === "day");
     dayBtn.classList.toggle("active", mode === "day");
     nightBtn.classList.toggle("active", mode === "night");
-    localStorage.setItem("astro_v6_theme", mode);
+    localStorage.setItem("astro_v8_theme", mode);
     const ch = currentChart();
     if (ch) renderChartAndSheet(ch);
   }
   dayBtn.onclick = () => applyTheme("day");
   nightBtn.onclick = () => applyTheme("night");
-  if (localStorage.getItem("astro_v6_theme") === "day") applyTheme("day");
+  if (localStorage.getItem("astro_v8_theme") === "day") applyTheme("day");
 
   const drawer = document.getElementById("drawer");
   const backdrop = document.getElementById("backdrop");
@@ -844,9 +898,16 @@
     };
   });
 
-  // ==================== STATIC SVG WHEEL (PLACIDUS HOUSES) ====================
+  // ==================== STATIC SVG WHEEL + ASTRO-ONLINE ANALYTICS ====================
   const wheelBox = document.getElementById("wheelBox");
   const qInput = document.getElementById("qInput");
+  const aspectGrid = document.getElementById("aspectGrid");
+  const toggleAspBtn = document.getElementById("toggleAspBtn");
+
+  toggleAspBtn.onclick = () => {
+    const isExp = aspectGrid.classList.toggle("expanded");
+    toggleAspBtn.textContent = isExp ? "Свернуть аспекты" : `Показать все аспекты (${aspectGrid.children.length})`;
+  };
 
   function lonToDeg(lon, asc) { return 180 - (((lon - asc) % 360 + 360) % 360); }
   function pt(cx, cy, r, deg) { const rad = (deg * Math.PI) / 180; return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }; }
@@ -879,7 +940,6 @@
     out += `<circle cx="${cx}" cy="${cy}" r="${rHouseIn}" fill="${cBg}" stroke="${cLine}" stroke-width="1"/>`;
     out += `<circle cx="${cx}" cy="${cy}" r="${rAsp}" fill="${cAlt}" stroke="${cLine}" stroke-width="1"/>`;
 
-    // Реальные неравные дома Плацидуса
     const cuspsList = (chart.cusps && chart.cusps.length === 12)
       ? chart.cusps.map(c => c.longitude)
       : Array.from({ length: 12 }, (_, h) => (asc + h * 30) % 360);
@@ -937,25 +997,35 @@
       const pos = pt(cx, cy, rPl, dispA);
       out += `<g class="svg-pl" data-pname="${p.name}" style="cursor:pointer;">`;
       out += `<circle cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="10.8" fill="${cBg}" stroke="${p.core ? cLine : cDim}" stroke-width="1.1"/>`;
-      out += getBodySvgMarkup(p.name, pos.x, pos.y, p.core ? cInk : cGold);
+      out += getBodySvgGroup(p.name, pos.x, pos.y, p.core ? cInk : cGold);
       out += `</g>`;
     });
 
     out += `</svg>`;
     wheelBox.innerHTML = out;
 
-    const pillsWrap = document.getElementById("aspectPills");
-    pillsWrap.innerHTML = "";
+    // 1. РЕНДЕР АСПЕКТОВ ТОЛЬКО СИМВОЛАМИ ([ПЛАНЕТА] [ВЗАИМОДЕЙСТВИЕ] [ПЛАНЕТА])
+    // По умолчанию видны первые 6 ячеек (2 ряда по 3), остальные под кнопкой разворота
+    aspectGrid.classList.remove("expanded");
+    aspectGrid.innerHTML = "";
     const aspects = chart.aspects || [];
-    aspects.forEach(a => {
-      const b = document.createElement("button");
-      b.className = `asp-pill asp-${a.type || "conj"}`;
-      b.innerHTML = `<span>${esc(a.p1)}</span><span class="asp-sym">${esc(a.symbol || "☌")}</span><span>${esc(a.p2)}</span>`;
-      b.title = `${a.aspect} (орб ${a.orb}°)`;
-      b.onclick = () => pickAspect(a);
-      pillsWrap.appendChild(b);
+    aspects.forEach((a, idx) => {
+      const cell = document.createElement("button");
+      cell.className = "asp-cell" + (idx >= 6 ? " hidden-asp" : "");
+      cell.innerHTML = `${getBodyIconHtml(a.p1, 14)}${getAspectIconHtml(a.code, 14)}${getBodyIconHtml(a.p2, 14)}`;
+      cell.title = `${a.p1} — ${a.aspect} — ${a.p2}`;
+      cell.onclick = () => pickAspect(a);
+      aspectGrid.appendChild(cell);
     });
 
+    if (aspects.length > 6) {
+      toggleAspBtn.style.display = "block";
+      toggleAspBtn.textContent = `Показать все аспекты (${aspects.length})`;
+    } else {
+      toggleAspBtn.style.display = "none";
+    }
+
+    // 2. СТИХИИ И КАЧЕСТВА (ASTRO-ONLINE SCALE = 17)
     const el = chart.elements || { fire: 0, earth: 0, air: 0, water: 0 };
     document.getElementById("elementsGrid").innerHTML = `
       <div class="stat-cell"><div class="stat-k">Огонь</div><div class="stat-v">${el.fire}</div></div>
@@ -968,7 +1038,7 @@
     document.getElementById("crossesGrid").innerHTML = `
       <div class="stat-cell"><div class="stat-k">Кардинальный</div><div class="stat-v">${cr.cardinal}</div></div>
       <div class="stat-cell"><div class="stat-k">Фиксированный</div><div class="stat-v">${cr.fixed}</div></div>
-      <div class="stat-cell"><div class="stat-k">Мутабельный</div><div class="stat-v">${cr.mutable}</div></div>
+      <div class="stat-cell"><div class="stat-k">Подвижный</div><div class="stat-v">${cr.mutable}</div></div>
     `;
 
     const dg = chart.dignities || { domicile: [], exalt: [], exile: [], fall: [] };
@@ -979,10 +1049,11 @@
       <div class="dig-item"><div class="dig-title">В падении</div><div class="dig-val">${dg.fall.length ? dg.fall.join(", ") : "—"}</div></div>
     `;
 
+    // 3. ТАБЛИЦА ПЛАНЕТ С ВЕКТОРНЫМИ ГЛИФАМИ
     const tbl = document.getElementById("planetsTable");
     tbl.innerHTML = chart.planets.map(p => `
       <tr data-pname="${esc(p.name)}">
-        <td class="td-name">${getBodyGlyphHtml(p.name)} ${esc(p.name)}</td>
+        <td class="td-name">${getBodyIconHtml(p.name, 14)} <span>${esc(p.name)}</span></td>
         <td class="td-pos">${esc(p.formatted)}</td>
         <td class="td-house">${p.house} дом</td>
       </tr>
@@ -1008,8 +1079,8 @@
   }
 
   function pickAspect(a) {
-    document.getElementById("selectedReadout").textContent = `${a.p1} ${a.symbol} ${a.p2} (${a.aspect})`;
-    const q = `Что даёт аспект ${a.p1} ${a.symbol} ${a.p2} (${a.aspect}) в натальной карте?`;
+    document.getElementById("selectedReadout").textContent = `${a.p1} — ${a.aspect} — ${a.p2}`;
+    const q = `Что даёт аспект «${a.aspect}» между ${a.p1} и ${a.p2} в натальной карте?`;
     if (!state.charts.length) { promptCreateChart(q); return; }
     qInput.value = q.slice(0, 220);
     qInput.focus();
@@ -1021,8 +1092,12 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     });
-    if (!r.ok) throw new Error("Сбой расчёта");
-    return (await r.json()).chart;
+    const text = await r.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch (e) { throw new Error(`Ответ сервера (${r.status}): ${text.slice(0, 120)}`); }
+    if (!r.ok || data.error) throw new Error(data.error || `Ошибка сервера ${r.status}`);
+    if (!data.chart) throw new Error("Сервер не вернул данные карты");
+    return data.chart;
   }
 
   function renderLists() {
@@ -1141,7 +1216,7 @@
       sub.textContent = `${state.tarot.name}${ch ? " · " + ch.name : ""}`;
     } else {
       title.textContent = "Наталка";
-      sub.textContent = ch ? `${ch.name} · ${ch.input.date.split("-").reverse().join(".")}` : "Загрузка...";
+      sub.textContent = ch ? `${ch.name} · ${ch.input.date.split("-").reverse().join(".")}` : "Ожидание расчёта";
     }
 
     if (ch) {
@@ -1239,7 +1314,11 @@
       const msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
       const y = msk.getFullYear(), m = String(msk.getMonth() + 1).padStart(2, "0"), d = String(msk.getDate()).padStart(2, "0");
       const hh = String(msk.getHours()).padStart(2, "0"), mm = String(msk.getMinutes()).padStart(2, "0");
-      try { state.dailyMsk = await apiChart({ name: "Карта дня", date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, city: "Москва" }); } catch (e) {}
+      try {
+        state.dailyMsk = await apiChart({ name: "Карта дня", date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, city: "Москва" });
+      } catch (e) {
+        document.getElementById("topSub").textContent = e.message;
+      }
     }
     renderLists();
     refreshUI();
