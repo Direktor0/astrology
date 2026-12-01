@@ -20,15 +20,31 @@ module.exports = async (req, res) => {
     const message = rawMessage.slice(0, 220);
     const { chartData, mode } = body;
 
-    const systemPrompt = `Ты — жёсткий аналитический движок по натальной астрологии и Таро.
+    // Компактная выжимка расчётов без лишних технических полей
+    function summarizeChart(ch) {
+      if (!ch || !ch.planets) return JSON.stringify(ch || {});
+      const pls = ch.planets.map(p => `${p.name}: ${p.sign} (${p.house} дом)`).join("; ");
+      const asps = (ch.aspects || []).slice(0, 12).map(a => `${a.p1} ${a.aspect} ${a.p2}`).join("; ");
+      return `Имя: ${ch.name}, ASC: ${ch.ascendant?.sign}, MC: ${ch.mc?.sign}. Планеты: ${pls}. Аспекты: ${asps || "нет"}`;
+    }
 
-СТРОГИЕ ПРАВИЛА ОТВЕТА:
-1. НИКАКОЙ ВОДЫ И КЛИШЕ. Запрещены вступления («Конечно», «Давайте разберём», «Отличный вопрос») и эзотерический туман.
-2. Сразу с первой строчки выдавай суть. Формат: [Планета/Аспект/Аркан] → [Что это технически даёт в психике, деньгах, отношениях или действиях].
-3. Максимум 3–5 коротких, рубленых предложений или 3 буллита.
-4. Опирайся исключительно на переданные расчёты:
-Режим: ${mode || "charts"}
-Данные: ${JSON.stringify(chartData)}`;
+    let contextSummary = "";
+    if (mode === "synastry" && chartData?.person1 && chartData?.person2) {
+      contextSummary = `Карта 1: ${summarizeChart(chartData.person1)} | Карта 2: ${summarizeChart(chartData.person2)}`;
+    } else if (mode === "tarot" && chartData?.tarotCard) {
+      contextSummary = `Аркан: ${chartData.tarotCard.name} (${chartData.tarotCard.meaning}) | ${summarizeChart(chartData.chart)}`;
+    } else {
+      contextSummary = summarizeChart(chartData);
+    }
+
+    const systemPrompt = `Ты — жёсткий, конкретный астролог-аналитик. Отвечай на русском языке.
+
+ПРАВИЛА ОТВЕТА:
+1. Пиши простым, живым, чётким языком без эзотерической воды и без вступлений («Конечно», «Давайте разберём»).
+2. Не используй звёздочки ** и markdown-разметку — пиши чистым текстом с абзацами или тире.
+3. Дай законченный, полный разбор по сути вопроса (3–5 содержательных пунктов): назови конкретную планету/дом/аспект из данных и прямо объясни, как это проявляется в жизни, деньгах, отношениях или характере, и что с этим делать.
+4. Опирайся только на эти данные:
+${contextSummary}`;
 
     const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
     let lastError = "Модель временно перегружена, попробуй ещё раз.";
@@ -41,7 +57,11 @@ module.exports = async (req, res) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: "user", parts: [{ text: message }] }],
-          generationConfig: { temperature: 0.35, maxOutputTokens: 320 }
+          generationConfig: {
+            temperature: 0.45,
+            maxOutputTokens: 800,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
         })
       });
 
