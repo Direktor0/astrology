@@ -114,4 +114,125 @@ function calcChart(name, dateStr, timeStr, cityStr) {
     { name: "Лилит", lon: lilithLon, core: false },
     { name: "Селена", lon: selenaLon, core: false },
     { name: "Раху", lon: rahuLon, core: false },
-    { name: "К
+    { name: "Кету", lon: ketuLon, core: false },
+    { name: "Хирон", lon: chironLon, core: false }
+  ];
+
+  const planets = rawBodies.map(p => {
+    const info = formatLon(p.lon);
+    const house = Math.floor(normDeg(p.lon - ascLon) / 30) + 1;
+    return { name: p.name, core: p.core, ...info, house };
+  });
+
+  // Все мажорные и минорные аспекты с официальными глифами
+  const aspectDefs = [
+    { name: "Соединение", symbol: "☌", angle: 0, orb: 7, type: "conj" },
+    { name: "Полуквадрат", symbol: "∠", angle: 45, orb: 2.5, type: "minor" },
+    { name: "Секстиль", symbol: "⚹", angle: 60, orb: 5, type: "soft" },
+    { name: "Квадрат", symbol: "□", angle: 90, orb: 6, type: "hard" },
+    { name: "Трин", symbol: "△", angle: 120, orb: 6, type: "soft" },
+    { name: "Полутораквадрат", symbol: "⚼", angle: 135, orb: 2.5, type: "minor" },
+    { name: "Квинконс", symbol: "⚻", angle: 150, orb: 3, type: "minor" },
+    { name: "Оппозиция", symbol: "☍", angle: 180, orb: 7, type: "hard" }
+  ];
+
+  const aspects = [];
+  for (let i = 0; i < planets.length; i++) {
+    for (let j = i + 1; j < planets.length; j++) {
+      // Исключаем тривиальную оппозицию Раху-Кету
+      if ((planets[i].name === "Раху" && planets[j].name === "Кету") ||
+          (planets[i].name === "Кету" && planets[j].name === "Раху")) continue;
+
+      let diff = Math.abs(planets[i].longitude - planets[j].longitude);
+      if (diff > 180) diff = 360 - diff;
+
+      for (const a of aspectDefs) {
+        const orbLimit = (planets[i].core && planets[j].core) ? a.orb : Math.min(a.orb, 3);
+        const orb = Math.abs(diff - a.angle);
+        if (orb <= orbLimit) {
+          aspects.push({
+            p1: planets[i].name,
+            p2: planets[j].name,
+            aspect: a.name,
+            symbol: a.symbol,
+            type: a.type,
+            orb: Number(orb.toFixed(1))
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  // Аналитика как на Astro-Online: достоинства + стихии + кресты
+  const dignities = { domicile: [], exalt: [], exile: [], fall: [] };
+  const elements = { fire: 0, earth: 0, air: 0, water: 0 };
+  const crosses = { cardinal: 0, fixed: 0, mutable: 0 };
+
+  planets.forEach(p => {
+    const dRule = DIGNITIES[p.name];
+    if (dRule) {
+      if (dRule.domicile.includes(p.signIndex)) dignities.domicile.push(p.name);
+      if (dRule.exalt.includes(p.signIndex)) dignities.exalt.push(p.name);
+      if (dRule.exile.includes(p.signIndex)) dignities.exile.push(p.name);
+      if (dRule.fall.includes(p.signIndex)) dignities.fall.push(p.name);
+    }
+
+    if (p.core) {
+      const weight = (p.name === "Солнце" || p.name === "Луна") ? 2 : 1;
+      const elMod = p.signIndex % 4;
+      if (elMod === 0) elements.fire += weight;
+      else if (elMod === 1) elements.earth += weight;
+      else if (elMod === 2) elements.air += weight;
+      else elements.water += weight;
+
+      const crMod = p.signIndex % 3;
+      if (crMod === 0) crosses.cardinal += weight;
+      else if (crMod === 1) crosses.fixed += weight;
+      else crosses.mutable += weight;
+    }
+  });
+
+  // Учитываем ASC и MC в стихиях и крестах
+  [ascLon, mcLon].forEach(ptLon => {
+    const sIdx = Math.floor(normDeg(ptLon) / 30);
+    const elMod = sIdx % 4;
+    if (elMod === 0) elements.fire += 1;
+    else if (elMod === 1) elements.earth += 1;
+    else if (elMod === 2) elements.air += 1;
+    else elements.water += 1;
+
+    const crMod = sIdx % 3;
+    if (crMod === 0) crosses.cardinal += 1;
+    else if (crMod === 1) crosses.fixed += 1;
+    else crosses.mutable += 1;
+  });
+
+  return {
+    name: name || "Карта",
+    input: { date: dateStr, time: timeStr, city: cityStr },
+    ascendant: formatLon(ascLon),
+    mc: formatLon(mcLon),
+    planets,
+    aspects,
+    dignities,
+    elements,
+    crosses
+  };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") return res.status(200).end();
+
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    const chart = calcChart(body.name, body.date, body.time, body.city);
+    return res.status(200).json({ chart });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
