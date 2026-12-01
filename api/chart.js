@@ -15,7 +15,22 @@ const CITIES = {
   "новосибирск": { lat: 55.0084, lon: 82.9357, tz: 7 },
   "казань": { lat: 55.7961, lon: 49.1064, tz: 3 },
   "краснодар": { lat: 45.0355, lon: 38.9753, tz: 3 },
-  "сочи": { lat: 43.5855, lon: 39.7231, tz: 3 }
+  "сочи": { lat: 43.5855, lon: 39.7231, tz: 3 },
+  "чистополь": { lat: 55.3631, lon: 50.6424, tz: 3 }
+};
+
+// Эссенциальные достоинства по знакам (0=Овен ... 11=Рыбы)
+const DIGNITIES = {
+  "Солнце":   { domicile: [4], exalt: [0], exile: [10], fall: [6] },
+  "Луна":     { domicile: [3], exalt: [1], exile: [9], fall: [7] },
+  "Меркурий": { domicile: [2, 5], exalt: [5], exile: [8, 11], fall: [11] },
+  "Венера":   { domicile: [1, 6], exalt: [11], exile: [0, 7], fall: [5] },
+  "Марс":     { domicile: [0, 7], exalt: [9], exile: [1, 6], fall: [3] },
+  "Юпитер":   { domicile: [8, 11], exalt: [3], exile: [2, 5], fall: [9] },
+  "Сатурн":   { domicile: [9, 10], exalt: [6], exile: [3, 4], fall: [0] },
+  "Уран":     { domicile: [10], exalt: [7], exile: [4], fall: [1] },
+  "Нептун":   { domicile: [11], exalt: [3], exile: [5], fall: [9] },
+  "Плутон":   { domicile: [7], exalt: [0], exile: [1], fall: [6] }
 };
 
 function normDeg(d) {
@@ -54,9 +69,10 @@ function calcChart(name, dateStr, timeStr, cityStr) {
 
   const hourUtc = (hh + mm / 60) - geo.tz;
   const jd = julianDay(y, m, d, hourUtc);
-  const T = (jd - 2451545.0) / 36525.0;
+  const daysSinceJ2000 = jd - 2451545.0;
+  const T = daysSinceJ2000 / 36525.0;
 
-  // Солнце и Луна + основные планеты (упрощённая эфемеридная модель)
+  // Основные планеты
   const sunLon = normDeg(280.460 + 36000.771 * T + 1.915 * Math.sin((357.528 + 35999.050 * T) * Math.PI / 180));
   const moonLon = normDeg(218.316 + 481267.881 * T + 6.289 * Math.sin((134.963 + 477198.867 * T) * Math.PI / 180));
   const mercLon = normDeg(sunLon + 22 * Math.sin((174.795 + 149472.515 * T) * Math.PI / 180));
@@ -68,8 +84,15 @@ function calcChart(name, dateStr, timeStr, cityStr) {
   const nepLon = normDeg(304.348 + 218.486 * T);
   const pluLon = normDeg(238.929 + 145.207 * T);
 
+  // Фиктивные точки и Лунные узлы (средние эфемериды)
+  const lilithLon = normDeg(83.353243 + 4069.013711 * T);        // Чёрная Луна (Лилит)
+  const selenaLon = normDeg(297.850 + 5142.857 * T);            // Белая Луна (Селена)
+  const rahuLon = normDeg(125.044555 - 1934.136185 * T);        // Северный узел (Раху)
+  const ketuLon = normDeg(rahuLon + 180);                       // Южный узел (Кету)
+  const chironLon = normDeg(209.35 + 0.01972 * daysSinceJ2000); // Хирон
+
   // Звёздное время, ASC и MC
-  const gmst = normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+  const gmst = normDeg(280.46061837 + 360.98564736629 * daysSinceJ2000);
   const lst = normDeg(gmst + geo.lon) * Math.PI / 180;
   const eps = 23.4393 * Math.PI / 180;
   const latRad = geo.lat * Math.PI / 180;
@@ -77,75 +100,18 @@ function calcChart(name, dateStr, timeStr, cityStr) {
   const mcLon = normDeg(Math.atan2(Math.sin(lst), Math.cos(lst) * Math.cos(eps)) * 180 / Math.PI);
   const ascLon = normDeg(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(latRad) * Math.sin(eps)) * 180 / Math.PI);
 
-  const rawPlanets = [
-    { name: "Солнце", lon: sunLon },
-    { name: "Луна", lon: moonLon },
-    { name: "Меркурий", lon: mercLon },
-    { name: "Венера", lon: venusLon },
-    { name: "Марс", lon: marsLon },
-    { name: "Юпитер", lon: jupLon },
-    { name: "Сатурн", lon: satLon },
-    { name: "Уран", lon: uraLon },
-    { name: "Нептун", lon: nepLon },
-    { name: "Плутон", lon: pluLon }
-  ];
-
-  const planets = rawPlanets.map(p => {
-    const info = formatLon(p.lon);
-    const house = Math.floor(normDeg(p.lon - ascLon) / 30) + 1;
-    return { name: p.name, ...info, house };
-  });
-
-  const aspectDefs = [
-    { name: "Соединение", angle: 0, orb: 7 },
-    { name: "Секстиль", angle: 60, orb: 5 },
-    { name: "Квадрат", angle: 90, orb: 6 },
-    { name: "Трин", angle: 120, orb: 6 },
-    { name: "Оппозиция", angle: 180, orb: 7 }
-  ];
-
-  const aspects = [];
-  for (let i = 0; i < planets.length; i++) {
-    for (let j = i + 1; j < planets.length; j++) {
-      let diff = Math.abs(planets[i].longitude - planets[j].longitude);
-      if (diff > 180) diff = 360 - diff;
-      for (const a of aspectDefs) {
-        const orb = Math.abs(diff - a.angle);
-        if (orb <= a.orb) {
-          aspects.push({
-            p1: planets[i].name,
-            p2: planets[j].name,
-            aspect: a.name,
-            orb: Number(orb.toFixed(1))
-          });
-          break;
-        }
-      }
-    }
-  }
-
-  return {
-    name: name || "Карта",
-    input: { date: dateStr, time: timeStr, city: cityStr },
-    ascendant: formatLon(ascLon),
-    mc: formatLon(mcLon),
-    planets,
-    aspects
-  };
-}
-
-module.exports = async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") return res.status(200).end();
-
-  try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const chart = calcChart(body.name, body.date, body.time, body.city);
-    return res.status(200).json({ chart });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-};
+  const rawBodies = [
+    { name: "Солнце", lon: sunLon, core: true },
+    { name: "Луна", lon: moonLon, core: true },
+    { name: "Меркурий", lon: mercLon, core: true },
+    { name: "Венера", lon: venusLon, core: true },
+    { name: "Марс", lon: marsLon, core: true },
+    { name: "Юпитер", lon: jupLon, core: true },
+    { name: "Сатурн", lon: satLon, core: true },
+    { name: "Уран", lon: uraLon, core: true },
+    { name: "Нептун", lon: nepLon, core: true },
+    { name: "Плутон", lon: pluLon, core: true },
+    { name: "Лилит", lon: lilithLon, core: false },
+    { name: "Селена", lon: selenaLon, core: false },
+    { name: "Раху", lon: rahuLon, core: false },
+    { name: "К
