@@ -20,7 +20,6 @@ module.exports = async (req, res) => {
     const message = rawMessage.slice(0, 220);
     const { chartData, mode } = body;
 
-    // Компактная выжимка расчётов без лишних технических полей
     function summarizeChart(ch) {
       if (!ch || !ch.planets) return JSON.stringify(ch || {});
       const pls = ch.planets.map(p => `${p.name}: ${p.sign} (${p.house} дом)`).join("; ");
@@ -46,7 +45,7 @@ module.exports = async (req, res) => {
 4. Опирайся только на эти данные:
 ${contextSummary}`;
 
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
     let lastError = "Модель временно перегружена, попробуй ещё раз.";
 
     for (const model of models) {
