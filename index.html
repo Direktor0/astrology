@@ -917,7 +917,7 @@
 
   // ==================== CHARTS, SYNASTRY, TAROT ====================
   async function apiChart(body) {
-    const r = await fetch("/.netlify/functions/chart", {
+    const r = await fetch("/api/chart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
@@ -1109,7 +1109,7 @@
     }
 
     try {
-      const res = await fetch("/.netlify/functions/chat", {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, mode: state.mode, chartData: payloadChart })
