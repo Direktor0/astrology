@@ -15,6 +15,7 @@
       --muted: #8a92a6;
       --accent: #dfb452;
       --accent-fg: #101218;
+      --zodiac-icon: #dfb452;
       --user-bubble: #f0f2f8;
       --user-text: #0e1016;
       --danger: #e05a5a;
@@ -29,6 +30,7 @@
       --muted: #656d82;
       --accent: #b88922;
       --accent-fg: #ffffff;
+      --zodiac-icon: #9a6d10;
       --user-bubble: #151821;
       --user-text: #ffffff;
       --danger: #c93838;
@@ -132,8 +134,48 @@
     }
     .wheel-box svg { width: 100%; height: 100%; display: block; }
 
-    /* ANALYTICS CARDS */
-    .astro-sheet { display: flex; flex-direction: column; gap: 8px; }
+    /* CURRENT SKY SUMMARY + INLINE FORM FOR NEWCOMERS */
+    .current-brief {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .current-brief.show { display: flex; }
+    .brief-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .brief-text {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .home-form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 13px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .home-form-card.show { display: flex; }
+    .home-form-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .home-form-sub { font-size: 12px; color: var(--muted); line-height: 1.38; margin-top: 2px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* ANALYTICS CARDS (ONLY WHEN PERSONAL CHART IS ACTIVE) */
+    .astro-sheet { display: none; flex-direction: column; gap: 8px; }
+    .astro-sheet.show { display: flex; }
 
     .sheet-card {
       background: var(--surface);
@@ -156,12 +198,7 @@
       letter-spacing: 0.3px;
     }
 
-    /* COMPACT ASPECTS GRID */
-    .aspect-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
+    .aspect-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .asp-cell {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -191,7 +228,6 @@
       width: 100%;
     }
 
-    /* PLANETS TABLE (COLLAPSED TO SUN & MOON BY DEFAULT) */
     .planets-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .planets-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
     .planets-table tr:last-child td { border-bottom: none; }
@@ -214,12 +250,7 @@
       flex-direction: column;
       gap: 8px;
     }
-    .parasite-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
+    .parasite-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .parasite-title {
       font-size: 12px;
       font-weight: 800;
@@ -230,11 +261,7 @@
       align-items: center;
       gap: 6px;
     }
-    .parasite-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .parasite-list { display: flex; flex-direction: column; gap: 6px; }
     .parasite-row {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -252,42 +279,9 @@
     .parasite-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
     .parasite-tag { font-size: 11px; font-weight: 700; color: var(--danger); white-space: nowrap; }
 
-    /* ONBOARDING CTA */
-    .onboard-cta {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .onboard-title { font-size: 14px; font-weight: 700; }
-    .onboard-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
-    .onboard-btns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
-    .btn-gold {
-      background: var(--accent);
-      color: var(--accent-fg);
-      border: none;
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-outline {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* 8 SHARP PAIN-POINT SCENARIOS (30-40 AUDIENCE) */
-    .topics-section { display: flex; flex-direction: column; gap: 8px; }
+    /* 8 SCENARIOS */
+    .topics-section { display: none; flex-direction: column; gap: 8px; }
+    .topics-section.show { display: flex; }
     .section-label {
       font-size: 11px;
       font-weight: 700;
@@ -454,7 +448,7 @@
       flex-shrink: 0;
     }
 
-    /* DRAWER */
+    /* BURGER DRAWER (PERSONAL CABINET) */
     .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 40; display: none; }
     .backdrop.open { display: block; }
     .drawer {
@@ -475,18 +469,52 @@
     }
     .drawer.open { transform: translateX(0); }
 
-    .menu-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .drawer-nav {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
     .menu-tab {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
-      padding: 8px 6px;
+      padding: 9px 8px;
       border-radius: 10px;
       cursor: pointer;
+      text-align: center;
     }
-    .menu-tab.active { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+    .menu-tab.active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .menu-tab.syn-accent {
+      border-color: rgba(223, 180, 82, 0.55);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .menu-tab.syn-accent.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .current-sky-btn {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .current-sky-btn.active { border-color: var(--accent); background: var(--surface-2); }
+    .current-sky-left { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; }
 
     .lesson-card {
       background: var(--bg);
@@ -498,7 +526,7 @@
     }
     .lesson-card strong { color: var(--accent); display: block; margin-bottom: 3px; }
 
-    .lbl { font-size: 11.5px; color: var(--muted); margin: 8px 0 4px; }
+    .lbl { font-size: 11.5px; color: var(--muted); margin: 6px 0 4px; }
     .inp, .sel {
       width: 100%;
       background: var(--bg);
@@ -510,17 +538,18 @@
     }
     .sub-btn {
       width: 100%;
-      margin-top: 10px;
+      margin-top: 8px;
       background: var(--accent);
       color: var(--accent-fg);
       border: none;
       border-radius: 10px;
-      padding: 10px;
+      padding: 11px;
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
     }
 
+    /* SAVED PROFILES WITH SUN SIGN ICON ON THE LEFT */
     .saved-row {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -531,8 +560,25 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      cursor: pointer;
     }
-    .saved-row.active { border-color: var(--accent); }
+    .saved-row.active { border-color: var(--accent); background: var(--surface-2); }
+    .saved-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .sun-sign-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--zodiac-icon);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: serif;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
     .mini-act {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -578,15 +624,45 @@
   <!-- СТАТИЧНЫЙ НАТАЛЬНЫЙ КРУГ -->
   <section class="wheel-naked" id="wheelSection">
     <div class="wheel-caption">
-      <strong id="wName">Карта дня · Москва</strong>
+      <strong id="wName">Текущее · Москва</strong>
       <span id="wMeta">Плацидус · Asc —</span>
     </div>
     <div class="wheel-box" id="wheelBox"></div>
   </section>
 
-  <!-- АНАЛИТИКА ПОД КРУГОМ (БЕЗ СТИХИЙ, КАЧЕСТВ И ДОСТОИНСТВ) -->
+  <!-- КОРОТКАЯ СВОДКА ТЕКУЩЕГО РАСКЛАДА (ДЛЯ НОВИЧКА ИЛИ РЕЖИМА "ТЕКУЩЕЕ") -->
+  <section class="current-brief" id="currentBrief">
+    <div class="brief-badge">Текущий расклад неба</div>
+    <div class="brief-text" id="briefText">Считаем текущее положение планет...</div>
+  </section>
+
+  <!-- ГОТОВАЯ ОТКРЫТАЯ ФОРМА СОЗДАНИЯ СВОЕЙ КАРТЫ ПРЯМО НА ГЛАВНОЙ (ПОКА НЕТ СВОЕЙ КАРТЫ) -->
+  <section class="home-form-card" id="homeFormCard">
+    <div>
+      <div class="home-form-title">Сделай свою натальную карту</div>
+      <div class="home-form-sub">Введи дату, время и город рождения — сразу откроются твои аспекты, паразиты карты, разборы по деньгам и чат с нейросетью.</div>
+    </div>
+    <div>
+      <div class="lbl">Имя</div>
+      <input class="inp" id="hName" placeholder="Твоё имя" />
+      <div class="form-grid-2">
+        <div>
+          <div class="lbl">Дата рождения</div>
+          <input class="inp" id="hDate" type="date" value="1995-05-15" />
+        </div>
+        <div>
+          <div class="lbl">Время рождения</div>
+          <input class="inp" id="hTime" type="time" value="12:00" />
+        </div>
+      </div>
+      <div class="lbl">Город рождения</div>
+      <input class="inp" id="hCity" value="Москва" placeholder="Любой город мира" />
+      <button class="sub-btn" id="homeCreateBtn">Сделать свою натальную карту</button>
+    </div>
+  </section>
+
+  <!-- ТЕХНИЧЕСКАЯ АНАЛИТИКА (ТОЛЬКО КОГДА ОТКРЫТА ЛИЧНАЯ НАТАЛЬНАЯ КАРТА) -->
   <section class="astro-sheet" id="astroSheet">
-    <!-- 1. АСПЕКТЫ КАРТЫ (СВОРАЧИВАЕМЫЕ, ТОЛЬКО СИМВОЛЫ) -->
     <div class="sheet-card">
       <div class="sheet-head">
         <span>Аспекты карты</span>
@@ -596,7 +672,6 @@
       <button class="toggle-btn" id="toggleAspBtn" style="display:none;">Показать все аспекты</button>
     </div>
 
-    <!-- 2. ПЛАНЕТЫ И ФИКТИВНЫЕ ТОЧКИ (СВОРАЧИВАЕМЫЕ: ПО УМОЛЧАНИЮ ТОЛЬКО СОЛНЦЕ И ЛУНА) -->
     <div class="sheet-card">
       <div class="sheet-head">
         <span>Планеты и фиктивные точки</span>
@@ -606,7 +681,6 @@
       <button class="toggle-btn" id="togglePlBtn" style="display:none;">Показать все планеты и точки</button>
     </div>
 
-    <!-- 3. ПАРАЗИТЫ КАРТЫ (УТЕЧКИ ЭНЕРГИИ, САМОСАБОТАЖ, ТЕНЕВЫЕ УЗЛЫ) -->
     <div class="parasite-card" id="parasiteCard">
       <div class="parasite-head">
         <div class="parasite-title">
@@ -619,19 +693,7 @@
     </div>
   </section>
 
-  <!-- ПРЕДЛОЖЕНИЕ СДЕЛАТЬ СВОЮ КАРТУ (ДЛЯ НОВИЧКА) -->
-  <section class="onboard-cta" id="onboardCta">
-    <div>
-      <div class="onboard-title">Сейчас показана общая карта дня по Москве</div>
-      <div class="onboard-desc">Чтобы увидеть свои утечки денег, паразитов и твёрдый план действий — вбей дату, время и город рождения.</div>
-    </div>
-    <div class="onboard-btns">
-      <button class="btn-gold" id="ctaCreateBtn">+ Сделать свою наталку</button>
-      <button class="btn-outline" id="ctaGuideBtn">Обучалка (3 графы)</button>
-    </div>
-  </section>
-
-  <!-- 8 СЦЕНАРИЕВ И БОЛЕЙ АУДИТОРИИ 30-40 -->
+  <!-- 8 СЦЕНАРИЕВ И БОЛЕЙ (ТОЛЬКО КОГДА ОТКРЫТА ЛИЧНАЯ КАРТА) -->
   <section class="topics-section" id="topicsSection">
     <div class="section-label">Главные разборы по жизни (8 сценариев)</div>
     <div class="topics-grid">
@@ -723,36 +785,61 @@
   </div>
 </div>
 
+<!-- БУРГЕР-МЕНЮ (ЛИЧНЫЙ КАБИНЕТ) -->
 <div class="backdrop" id="backdrop"></div>
 <aside class="drawer" id="drawer">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <strong style="font-size:15px;">Навигация</strong>
+    <strong style="font-size:15px;">Личный кабинет</strong>
     <button class="icon-btn" id="menuClose">✕</button>
   </div>
 
-  <div class="menu-tabs">
-    <button class="menu-tab active" data-tab="charts">Натальные карты</button>
-    <button class="menu-tab" data-tab="guide">Обучалка</button>
-    <button class="menu-tab" data-tab="synastry">Синастрия</button>
+  <!-- ПУНКТ "ТЕКУЩЕЕ" -->
+  <button class="current-sky-btn" id="openCurrentSkyBtn">
+    <span class="current-sky-left">
+      <span class="sun-sign-badge" style="width:26px;height:26px;font-size:14px;">☉&#xFE0E;</span>
+      Текущее (расклад дня)
+    </span>
+    <span style="font-size:11px;color:var(--muted);">Москва</span>
+  </button>
+
+  <div class="drawer-nav">
+    <button class="menu-tab active" data-tab="charts">Сохранённые</button>
+    <button class="menu-tab syn-accent" data-tab="synastry">Синастрия</button>
     <button class="menu-tab" data-tab="tarot">Аркан Таро</button>
+    <button class="menu-tab" data-tab="guide">Обучалка</button>
   </div>
 
+  <!-- СПИСОК СОХРАНЁННЫХ ПРОФИЛЕЙ + ДОБАВЛЕНИЕ -->
   <div id="pane-charts">
-    <div style="font-size:11.5px;color:var(--muted);">Сохранённые карты · TG <span id="tgUid">guest</span></div>
+    <div style="font-size:11.5px;color:var(--muted);">Хранилище карт · TG <span id="tgUid">guest</span></div>
     <div id="savedContainer"></div>
 
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-      <strong style="font-size:13.5px;color:var(--accent);">Введи данные своей натальной карты</strong>
+      <strong style="font-size:13px;color:var(--accent);">+ Добавить натальную карту</strong>
       <div class="lbl">Имя</div>
-      <input class="inp" id="fName" placeholder="Твоё имя" />
+      <input class="inp" id="fName" placeholder="Катя, Ваня, Петя..." />
       <div class="lbl">Дата рождения</div>
       <input class="inp" id="fDate" type="date" value="1995-05-15" />
       <div class="lbl">Время рождения</div>
       <input class="inp" id="fTime" type="time" value="12:00" />
-      <div class="lbl">Город рождения (любой город мира)</div>
-      <input class="inp" id="fCity" value="Москва" placeholder="Например: Чистополь, Ташкент, Берлин" />
-      <button class="sub-btn" id="saveChartBtn">Рассчитать (Плацидус)</button>
+      <div class="lbl">Город рождения</div>
+      <input class="inp" id="fCity" value="Москва" placeholder="Любой город мира" />
+      <button class="sub-btn" id="saveChartBtn">Рассчитать и сохранить</button>
     </div>
+  </div>
+
+  <div id="pane-synastry" style="display:none;">
+    <div class="lbl">Первая карта</div>
+    <select class="sel" id="sCard1"></select>
+    <div class="lbl">Вторая карта</div>
+    <select class="sel" id="sCard2"></select>
+    <button class="sub-btn" id="runSynastryBtn">Открыть синастрию</button>
+  </div>
+
+  <div id="pane-tarot" style="display:none;">
+    <div class="lbl">Карта для привязки</div>
+    <select class="sel" id="tCard"></select>
+    <button class="sub-btn" id="openTarotModeBtn">Перейти к Аркану Таро</button>
   </div>
 
   <div id="pane-guide" style="display:none;flex-direction:column;gap:8px;">
@@ -768,21 +855,7 @@
       <strong>Графа 3 · Аспекты</strong>
       Связи между планетами в градусах: квадраты (□) и оппозиции (—) дают напряжение, трины (△) и секстили (*) — поток, соединения (◆) — сплав.
     </div>
-    <button class="sub-btn" id="guideToCreateBtn">Понял, ввести свою карту</button>
-  </div>
-
-  <div id="pane-synastry" style="display:none;">
-    <div class="lbl">Первая карта</div>
-    <select class="sel" id="sCard1"></select>
-    <div class="lbl">Вторая карта</div>
-    <select class="sel" id="sCard2"></select>
-    <button class="sub-btn" id="runSynastryBtn">Открыть режим синастрии</button>
-  </div>
-
-  <div id="pane-tarot" style="display:none;">
-    <div class="lbl">Карта для привязки</div>
-    <select class="sel" id="tCard"></select>
-    <button class="sub-btn" id="openTarotModeBtn">Перейти к Аркану Таро</button>
+    <button class="sub-btn" id="guideToCreateBtn">Понял, добавить карту</button>
   </div>
 </aside>
 
@@ -794,11 +867,26 @@
   const scope = tgUser?.id ? `tg_${tgUser.id}` : "web_guest";
   document.getElementById("tgUid").textContent = tgUser?.id || "guest";
 
-  const KEY_CHARTS = `astro_v10_charts_${scope}`;
-  const KEY_ACTIVE = `astro_v10_active_${scope}`;
+  const KEY_CHARTS = `astro_v11_charts_${scope}`;
+  const KEY_ACTIVE = `astro_v11_active_${scope}`;
 
   const ZODIAC_GLYPHS = ["♈\uFE0E","♉\uFE0E","♊\uFE0E","♋\uFE0E","♌\uFE0E","♍\uFE0E","♎\uFE0E","♏\uFE0E","♐\uFE0E","♑\uFE0E","♒\uFE0E","♓\uFE0E"];
   const ROMAN_HOUSES = ["Asc", "II", "III", "IC", "V", "VI", "Dsc", "VIII", "IX", "MC", "XI", "XII"];
+
+  const SIGN_TONE = {
+    "Овен": "резкий старт и импульсивные решения",
+    "Телец": "фокус на деньгах, теле и упрямом сохранении своего",
+    "Близнецы": "суета, переписки и постоянное переключение внимания",
+    "Рак": "повышенная чувствительность, защита границ и тема дома",
+    "Лев": "желание внимания, амбиции и проверка эго",
+    "Дева": "придирки к деталям, порядок и прагматичный расчёт",
+    "Весы": "сомнения, поиск баланса и зависимость от чужой реакции",
+    "Скорпион": "напряжение, скрытые мотивы и желание всё контролировать",
+    "Стрелец": "тяга к масштабу, прямолинейность и нетерпимость к рамкам",
+    "Козерог": "холодный расчёт, давление обязательств и рабочий тонус",
+    "Водолей": "резкие повороты, желание свободы и нестандартные ходы",
+    "Рыбы": "размытые границы, усталость и сильная интуиция"
+  };
 
   const BODY_PATHS = {
     "Солнце":   `<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>`,
@@ -847,7 +935,6 @@
     return "";
   }
 
-  // ОПИСАНИЕ РОЛИ ПАРАЗИТОВ КАРТЫ
   const PARASITE_META = [
     { name: "Лилит",  role: "Чёрная дыра и навязчивый слив ресурса" },
     { name: "Сатурн", role: "Главный внутренний тормоз и страх" },
@@ -887,23 +974,29 @@
   };
 
   let state = {
-    mode: "charts",
+    mode: "charts", // "current" | "charts" | "synastry" | "tarot"
     charts: JSON.parse(localStorage.getItem(KEY_CHARTS) || "[]"),
     activeId: localStorage.getItem(KEY_ACTIVE) || "",
     dailyMsk: null,
     syn1: "",
     syn2: "",
-    tarot: ARCANA[0],
-    pendingQuestion: ""
+    tarot: ARCANA[0]
   };
+
+  if (!state.charts.length) state.mode = "current";
 
   function persist() {
     localStorage.setItem(KEY_CHARTS, JSON.stringify(state.charts));
     localStorage.setItem(KEY_ACTIVE, state.activeId);
   }
 
+  function isShowingCurrent() {
+    return state.mode === "current" || !state.charts.length;
+  }
+
   function currentChart() {
-    return state.charts.length ? (state.charts.find(c => c.id === state.activeId) || state.charts[0]) : state.dailyMsk;
+    if (isShowingCurrent()) return state.dailyMsk;
+    return state.charts.find(c => c.id === state.activeId) || state.charts[0] || state.dailyMsk;
   }
 
   const dayBtn = document.getElementById("dayBtn");
@@ -912,14 +1005,15 @@
     document.body.classList.toggle("light", mode === "day");
     dayBtn.classList.toggle("active", mode === "day");
     nightBtn.classList.toggle("active", mode === "night");
-    localStorage.setItem("astro_v10_theme", mode);
+    localStorage.setItem("astro_v11_theme", mode);
     const ch = currentChart();
     if (ch) renderChartAndSheet(ch);
   }
   dayBtn.onclick = () => applyTheme("day");
   nightBtn.onclick = () => applyTheme("night");
-  if (localStorage.getItem("astro_v10_theme") === "day") applyTheme("day");
+  if (localStorage.getItem("astro_v11_theme") === "day") applyTheme("day");
 
+  // BURGER DRAWER
   const drawer = document.getElementById("drawer");
   const backdrop = document.getElementById("backdrop");
 
@@ -927,7 +1021,7 @@
     drawer.classList.add("open");
     backdrop.classList.add("open");
     document.querySelectorAll(".menu-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-    ["charts", "guide", "synastry", "tarot"].forEach(id => {
+    ["charts", "synastry", "tarot", "guide"].forEach(id => {
       const el = document.getElementById("pane-" + id);
       el.style.display = id === tabName ? (id === "guide" ? "flex" : "block") : "none";
     });
@@ -938,23 +1032,21 @@
   document.getElementById("menuClose").onclick = hideMenu;
   backdrop.onclick = hideMenu;
   document.querySelectorAll(".menu-tab").forEach(btn => { btn.onclick = () => openDrawerTab(btn.dataset.tab); });
+  document.getElementById("guideToCreateBtn").onclick = () => { openDrawerTab("charts"); setTimeout(() => document.getElementById("fName").focus(), 160); };
 
-  function promptCreateChart(queuedQuestion) {
-    if (queuedQuestion) state.pendingQuestion = queuedQuestion;
-    openDrawerTab("charts");
-    setTimeout(() => document.getElementById("fName").focus(), 180);
-  }
-
-  document.getElementById("ctaCreateBtn").onclick = () => promptCreateChart("");
-  document.getElementById("ctaGuideBtn").onclick = () => openDrawerTab("guide");
-  document.getElementById("guideToCreateBtn").onclick = () => promptCreateChart("");
+  // ПУНКТ "ТЕКУЩЕЕ" В БУРГЕР-МЕНЮ
+  document.getElementById("openCurrentSkyBtn").onclick = async () => {
+    state.mode = "current";
+    if (!state.dailyMsk) await loadDailyChart();
+    renderLists();
+    refreshUI();
+    hideMenu();
+  };
 
   document.querySelectorAll(".topic-btn").forEach(btn => {
     btn.onclick = () => {
       const q = btn.dataset.q;
-      if (!q) return;
-      if (!state.charts.length) promptCreateChart(q);
-      else sendChat(q);
+      if (q) sendChat(q);
     };
   });
 
@@ -1092,7 +1184,18 @@
     out += `</svg>`;
     wheelBox.innerHTML = out;
 
-    // 1. АСПЕКТЫ (СИМВОЛЫ ASTRO-ONLINE, СВОРАЧИВАЕМЫЕ)
+    // Если показывается "Текущее" — генерируем короткую сводку дня и не рендерим лишние таблицы
+    if (isShowingCurrent()) {
+      const sun = chart.planets.find(p => p.name === "Солнце");
+      const moon = chart.planets.find(p => p.name === "Луна");
+      const sunTone = SIGN_TONE[sun?.sign] || "рабочий фон дня";
+      const moonTone = SIGN_TONE[moon?.sign] || "эмоциональный фон";
+      document.getElementById("briefText").textContent =
+        `Это реальный срез неба прямо сейчас. Солнце идёт по знаку ${sun?.sign || "—"} (${sunTone}), а Луна в знаке ${moon?.sign || "—"} задаёт ${moonTone}. Поэтому сегодня события и настроение складываются именно в таком ритме — но чтобы увидеть, как это бьёт лично по тебе, нужна твоя натальная карта.`;
+      return;
+    }
+
+    // 1. АСПЕКТЫ (ДЛЯ ЛИЧНОЙ КАРТЫ)
     aspectGrid.classList.remove("expanded");
     aspectGrid.innerHTML = "";
     const aspects = chart.aspects || [];
@@ -1112,7 +1215,7 @@
       toggleAspBtn.style.display = "none";
     }
 
-    // 2. ПЛАНЕТЫ И ФИКТИВНЫЕ ТОЧКИ (СВОРАЧИВАЕМЫЕ: ПО УМОЛЧАНИЮ ТОЛЬКО СОЛНЦЕ И ЛУНА)
+    // 2. ПЛАНЕТЫ И ФИКТИВНЫЕ ТОЧКИ (ПО УМОЛЧАНИЮ ТОЛЬКО СОЛНЦЕ И ЛУНА)
     planetsTable.classList.remove("expanded");
     planetsTable.innerHTML = chart.planets.map(p => {
       const isLuminar = p.name === "Солнце" || p.name === "Луна";
@@ -1132,7 +1235,7 @@
       togglePlBtn.style.display = "none";
     }
 
-    // 3. ПАРАЗИТЫ КАРТЫ (ЛИЛИТ, САТУРН, ПЛУТОН, КЕТУ)
+    // 3. ПАРАЗИТЫ КАРТЫ
     const parasiteWrap = document.getElementById("parasiteList");
     parasiteWrap.innerHTML = "";
     PARASITE_META.forEach(pm => {
@@ -1152,8 +1255,7 @@
       `;
       row.onclick = () => {
         const q = `Разбери паразита моей карты: ${body.name} в знаке ${body.sign} (${body.house} дом). Где я из-за этого сливаю энергию, деньги или попадаю в ловушки, и как это обезвредить?`;
-        if (!state.charts.length) promptCreateChart(q);
-        else sendChat(q);
+        sendChat(q);
       };
       parasiteWrap.appendChild(row);
     });
@@ -1170,24 +1272,18 @@
   }
 
   document.getElementById("askAllParasitesBtn").onclick = () => {
-    const q = "Проведи жёсткий аудит всех паразитов в моей карте (Лилит, Сатурн, Плутон, Кету и напряжённые квадраты): где мои главные дыры, утечки ресурса и самосаботаж, и как их закрыть?";
-    if (!state.charts.length) promptCreateChart(q);
-    else sendChat(q);
+    sendChat("Проведи жёсткий аудит всех паразитов в моей карте (Лилит, Сатурн, Плутон, Кету и напряжённые квадраты): где мои главные дыры, утечки ресурса и самосаботаж, и как их закрыть?");
   };
 
   function pickPlanet(p) {
     document.getElementById("selectedReadout").textContent = `${p.name} · ${p.formatted} (${p.house} дом)`;
-    const q = `Что означает ${p.name} в знаке ${p.sign} (${p.house} дом) и как это работает в жизни?`;
-    if (!state.charts.length) { promptCreateChart(q); return; }
-    qInput.value = q.slice(0, 220);
+    qInput.value = `Что означает ${p.name} в знаке ${p.sign} (${p.house} дом) и как это работает в жизни?`.slice(0, 220);
     qInput.focus();
   }
 
   function pickAspect(a) {
     document.getElementById("selectedReadout").textContent = `${a.p1} — ${a.aspect} — ${a.p2}`;
-    const q = `Что даёт аспект «${a.aspect}» между ${a.p1} и ${a.p2} в натальной карте?`;
-    if (!state.charts.length) { promptCreateChart(q); return; }
-    qInput.value = q.slice(0, 220);
+    qInput.value = `Что даёт аспект «${a.aspect}» между ${a.p1} и ${a.p2} в натальной карте?`.slice(0, 220);
     qInput.focus();
   }
 
@@ -1205,60 +1301,9 @@
     return data.chart;
   }
 
-  function renderLists() {
-    const box = document.getElementById("savedContainer");
-    const s1 = document.getElementById("sCard1"), s2 = document.getElementById("sCard2"), tc = document.getElementById("tCard");
-    box.innerHTML = "";
-    [s1, s2, tc].forEach(s => { s.innerHTML = ""; });
-
-    if (!state.charts.length) {
-      box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Сохранённых карт пока нет. Вбей свои данные ниже, чтобы открыть разбор.</div>`;
-    }
-
-    state.charts.forEach((c, i) => {
-      const active = c.id === state.activeId;
-      const row = document.createElement("div");
-      row.className = "saved-row" + (active ? " active" : "");
-      row.innerHTML = `
-        <div style="min-width:0;">
-          <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
-          <div style="font-size:11px;color:var(--muted);">${esc(c.input.date)} · ${esc(c.input.city)}</div>
-        </div>
-        <div style="display:flex;gap:5px;">
-          <button class="mini-act" data-open="${c.id}">${active ? "На главной" : "Открыть"}</button>
-          <button class="mini-act" data-rm="${c.id}">✕</button>
-        </div>`;
-      box.appendChild(row);
-
-      [s1, s2, tc].forEach(sel => {
-        const opt = document.createElement("option");
-        opt.value = c.id;
-        opt.textContent = `${c.name} (${c.input.date})`;
-        if (sel === s2 && i === 1) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    });
-
-    box.querySelectorAll("[data-open]").forEach(b => {
-      b.onclick = () => { state.activeId = b.dataset.open; state.mode = "charts"; persist(); renderLists(); refreshUI(); hideMenu(); };
-    });
-    box.querySelectorAll("[data-rm]").forEach(b => {
-      b.onclick = () => {
-        state.charts = state.charts.filter(x => x.id !== b.dataset.rm);
-        if (state.activeId === b.dataset.rm) state.activeId = state.charts[0]?.id || "";
-        persist(); renderLists(); refreshUI();
-      };
-    });
-  }
-
-  document.getElementById("saveChartBtn").onclick = async () => {
-    const btn = document.getElementById("saveChartBtn");
-    const name = document.getElementById("fName").value.trim() || (tgUser?.first_name || "Моя карта");
-    const date = document.getElementById("fDate").value || "1995-05-15";
-    const time = document.getElementById("fTime").value || "12:00";
-    const city = document.getElementById("fCity").value.trim() || "Москва";
-
-    btn.disabled = true; btn.textContent = "Считаю...";
+  async function createAndSaveChart(name, date, time, city, btnEl, defaultText) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Считаю...";
     try {
       const ch = await apiChart({ name, date, time, city });
       ch.id = "ch_" + Date.now();
@@ -1269,17 +1314,99 @@
       renderLists();
       refreshUI();
       hideMenu();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      btnEl.disabled = false;
+      btnEl.textContent = defaultText;
+    }
+  }
 
-      if (state.pendingQuestion) {
-        const q = state.pendingQuestion;
-        state.pendingQuestion = "";
-        sendChat(q);
-      }
-    } catch (e) { alert(e.message); }
-    finally { btn.disabled = false; btn.textContent = "Рассчитать (Плацидус)"; }
+  // СОЗДАНИЕ КАРТЫ ПРЯМО С ГЛАВНОЙ СТРАНИЦЫ
+  document.getElementById("homeCreateBtn").onclick = () => {
+    const name = document.getElementById("hName").value.trim() || (tgUser?.first_name || "Моя карта");
+    const date = document.getElementById("hDate").value || "1995-05-15";
+    const time = document.getElementById("hTime").value || "12:00";
+    const city = document.getElementById("hCity").value.trim() || "Москва";
+    createAndSaveChart(name, date, time, city, document.getElementById("homeCreateBtn"), "Сделать свою натальную карту");
   };
 
+  // СОЗДАНИЕ КАРТЫ ИЗ БУРГЕР-МЕНЮ
+  document.getElementById("saveChartBtn").onclick = () => {
+    const name = document.getElementById("fName").value.trim() || (tgUser?.first_name || "Новая карта");
+    const date = document.getElementById("fDate").value || "1995-05-15";
+    const time = document.getElementById("fTime").value || "12:00";
+    const city = document.getElementById("fCity").value.trim() || "Москва";
+    createAndSaveChart(name, date, time, city, document.getElementById("saveChartBtn"), "Рассчитать и сохранить");
+  };
+
+  function getSunSignGlyph(chart) {
+    const sun = (chart.planets || []).find(p => p.name === "Солнце");
+    if (sun && typeof sun.signIndex === "number") return ZODIAC_GLYPHS[sun.signIndex];
+    return "☉\uFE0E";
+  }
+
+  function renderLists() {
+    const box = document.getElementById("savedContainer");
+    const s1 = document.getElementById("sCard1"), s2 = document.getElementById("sCard2"), tc = document.getElementById("tCard");
+    box.innerHTML = "";
+    [s1, s2, tc].forEach(s => { s.innerHTML = ""; });
+
+    document.getElementById("openCurrentSkyBtn").classList.toggle("active", state.mode === "current");
+
+    if (!state.charts.length) {
+      box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Пока нет сохранённых карт. Добавь свою или карту близких ниже.</div>`;
+    }
+
+    state.charts.forEach((c, i) => {
+      const active = state.mode !== "current" && c.id === state.activeId;
+      const sunGlyph = getSunSignGlyph(c);
+      const row = document.createElement("div");
+      row.className = "saved-row" + (active ? " active" : "");
+      row.innerHTML = `
+        <div class="saved-left">
+          <div class="sun-sign-badge">${sunGlyph}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(c.input.date)} · ${esc(c.input.city)}</div>
+          </div>
+        </div>
+        <button class="mini-act" data-rm="${c.id}" title="Удалить">✕</button>`;
+
+      row.onclick = (ev) => {
+        if (ev.target.closest("[data-rm]")) return;
+        state.activeId = c.id;
+        state.mode = "charts";
+        persist();
+        renderLists();
+        refreshUI();
+        hideMenu();
+      };
+
+      row.querySelector("[data-rm]").onclick = (ev) => {
+        ev.stopPropagation();
+        state.charts = state.charts.filter(x => x.id !== c.id);
+        if (state.activeId === c.id) state.activeId = state.charts[0]?.id || "";
+        if (!state.charts.length) state.mode = "current";
+        persist();
+        renderLists();
+        refreshUI();
+      };
+
+      box.appendChild(row);
+
+      [s1, s2, tc].forEach(sel => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.input.date})`;
+        if (sel === s2 && i === 1) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
   document.getElementById("runSynastryBtn").onclick = () => {
+    if (!state.charts.length) { openDrawerTab("charts"); return; }
     state.syn1 = document.getElementById("sCard1").value;
     state.syn2 = document.getElementById("sCard2").value;
     state.mode = "synastry";
@@ -1287,6 +1414,7 @@
   };
 
   document.getElementById("openTarotModeBtn").onclick = () => {
+    if (!state.charts.length) { openDrawerTab("charts"); return; }
     if (document.getElementById("tCard").value) state.activeId = document.getElementById("tCard").value;
     state.mode = "tarot";
     persist(); refreshUI(); hideMenu();
@@ -1303,20 +1431,30 @@
 
   function refreshUI() {
     const ch = currentChart();
+    const showingCurrent = isShowingCurrent();
     const hasPersonal = state.charts.length > 0;
 
-    document.getElementById("onboardCta").style.display = hasPersonal ? "none" : "flex";
-    document.getElementById("chatDock").classList.toggle("show", hasPersonal);
-    document.getElementById("chatControls").classList.toggle("show", hasPersonal);
-    document.getElementById("tarotCardBox").classList.toggle("show", hasPersonal && state.mode === "tarot");
+    // Новичок (или режим "Текущее"): показываем только круг + короткую сводку + форму создания (если карт ещё нет)
+    document.getElementById("currentBrief").classList.toggle("show", showingCurrent);
+    document.getElementById("homeFormCard").classList.toggle("show", !hasPersonal);
+
+    // Личная карта: показываем техническую часть (аспекты, планеты, паразиты), 8 сценариев и чат
+    document.getElementById("astroSheet").classList.toggle("show", !showingCurrent);
+    document.getElementById("topicsSection").classList.toggle("show", !showingCurrent);
+    document.getElementById("chatDock").classList.toggle("show", !showingCurrent);
+    document.getElementById("chatControls").classList.toggle("show", !showingCurrent);
+    document.getElementById("tarotCardBox").classList.toggle("show", !showingCurrent && state.mode === "tarot");
 
     const title = document.getElementById("topTitle"), sub = document.getElementById("topSub");
-    if (state.mode === "synastry" && hasPersonal) {
+    if (showingCurrent) {
+      title.textContent = "Текущее";
+      sub.textContent = ch ? `Москва · ${ch.input.date.split("-").reverse().join(".")}` : "Загрузка...";
+    } else if (state.mode === "synastry") {
       title.textContent = "Синастрия";
       const a = state.charts.find(x => x.id === state.syn1) || ch;
       const b = state.charts.find(x => x.id === state.syn2) || state.charts[1] || ch;
       sub.textContent = a && b ? `${a.name} + ${b.name}` : "Выбери две карты";
-    } else if (state.mode === "tarot" && hasPersonal) {
+    } else if (state.mode === "tarot") {
       title.textContent = "Аркан Таро";
       sub.textContent = `${state.tarot.name}${ch ? " · " + ch.name : ""}`;
     } else {
@@ -1325,9 +1463,9 @@
     }
 
     if (ch) {
-      document.getElementById("wName").textContent = hasPersonal
-        ? `${ch.name} · ${ch.input.city}`
-        : `Текущая карта · Москва (${ch.input.date.split("-").reverse().join(".")})`;
+      document.getElementById("wName").textContent = showingCurrent
+        ? `Текущее · Москва (${ch.input.date.split("-").reverse().join(".")})`
+        : `${ch.name} · ${ch.input.city}`;
       document.getElementById("wMeta").textContent = `Плацидус · Asc ${ch.ascendant.formatted}`;
       renderChartAndSheet(ch);
     }
@@ -1370,10 +1508,7 @@
   document.getElementById("clearBtn").onclick = () => feed.querySelectorAll(".msg-user, .msg-ai-row").forEach(n => n.remove());
 
   async function sendChat(forcedText) {
-    if (!state.charts.length) {
-      promptCreateChart(forcedText || qInput.value);
-      return;
-    }
+    if (isShowingCurrent()) return;
 
     const text = (forcedText || qInput.value).trim();
     if (!text) return;
@@ -1413,17 +1548,21 @@
   document.getElementById("sendBtn").onclick = () => sendChat();
   qInput.addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
 
+  async function loadDailyChart() {
+    const now = new Date();
+    const msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
+    const y = msk.getFullYear(), m = String(msk.getMonth() + 1).padStart(2, "0"), d = String(msk.getDate()).padStart(2, "0");
+    const hh = String(msk.getHours()).padStart(2, "0"), mm = String(msk.getMinutes()).padStart(2, "0");
+    try {
+      state.dailyMsk = await apiChart({ name: "Текущее", date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, city: "Москва" });
+    } catch (e) {
+      document.getElementById("topSub").textContent = e.message;
+    }
+  }
+
   (async function boot() {
     if (!state.charts.length) {
-      const now = new Date();
-      const msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
-      const y = msk.getFullYear(), m = String(msk.getMonth() + 1).padStart(2, "0"), d = String(msk.getDate()).padStart(2, "0");
-      const hh = String(msk.getHours()).padStart(2, "0"), mm = String(msk.getMinutes()).padStart(2, "0");
-      try {
-        state.dailyMsk = await apiChart({ name: "Карта дня", date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, city: "Москва" });
-      } catch (e) {
-        document.getElementById("topSub").textContent = e.message;
-      }
+      await loadDailyChart();
     }
     renderLists();
     refreshUI();
