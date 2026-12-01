@@ -1,165 +1,151 @@
-const Astronomy = require("astronomy-engine");
-
-const SIGNS = [
+const ZODIAC = [
   "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева",
   "Весы", "Скорпион", "Стрелец", "Козерог", "Водолей", "Рыбы"
 ];
 
-function degToSign(lon) {
-  const norm = ((lon % 360) + 360) % 360;
-  const signIdx = Math.floor(norm / 30);
-  const deg = Math.floor(norm % 30);
-  const min = Math.floor(((norm % 30) - deg) * 60);
+const CITIES = {
+  "москва": { lat: 55.7558, lon: 37.6173, tz: 3 },
+  "санкт-петербург": { lat: 59.9343, lon: 30.3351, tz: 3 },
+  "ташкент": { lat: 41.2995, lon: 69.2401, tz: 5 },
+  "алматы": { lat: 43.2220, lon: 76.8512, tz: 6 },
+  "астана": { lat: 51.1694, lon: 71.4491, tz: 5 },
+  "минск": { lat: 53.9006, lon: 27.5590, tz: 3 },
+  "киев": { lat: 50.4501, lon: 30.5234, tz: 2 },
+  "екатеринбург": { lat: 56.8389, lon: 60.6057, tz: 5 },
+  "новосибирск": { lat: 55.0084, lon: 82.9357, tz: 7 },
+  "казань": { lat: 55.7961, lon: 49.1064, tz: 3 },
+  "краснодар": { lat: 45.0355, lon: 38.9753, tz: 3 },
+  "сочи": { lat: 43.5855, lon: 39.7231, tz: 3 }
+};
+
+function normDeg(d) {
+  return ((d % 360) + 360) % 360;
+}
+
+function formatLon(lon) {
+  const n = normDeg(lon);
+  const signIndex = Math.floor(n / 30);
+  const rem = n - signIndex * 30;
+  const degree = Math.floor(rem);
+  const minute = Math.floor((rem - degree) * 60);
   return {
-    longitude: Number(norm.toFixed(2)),
-    sign: SIGNS[signIdx],
-    signIndex: signIdx,
-    degree: deg,
-    minute: min,
-    formatted: `${SIGNS[signIdx]} ${deg}°${String(min).padStart(2, "0")}'`
+    longitude: Number(n.toFixed(2)),
+    sign: ZODIAC[signIndex],
+    signIndex,
+    degree,
+    minute,
+    formatted: `${ZODIAC[signIndex]} ${degree}°${String(minute).padStart(2, "0")}'`
   };
 }
 
-function calcHousesAndAsc(date, lat, lon) {
-  const gmst = Astronomy.SiderealTime(date);
-  const lst = ((gmst + lon / 15) % 24 + 24) % 24;
-  const ramc = (lst * 15) * Math.PI / 180;
-  const eps = 23.4392911 * Math.PI / 180;
-  const phi = lat * Math.PI / 180;
-
-  let mc = Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps)) * 180 / Math.PI;
-  mc = ((mc % 360) + 360) % 360;
-
-  const y = -Math.cos(ramc);
-  const x = Math.sin(ramc) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps);
-  let asc = Math.atan2(y, x) * 180 / Math.PI;
-  asc = ((asc % 360) + 360) % 360;
-
-  const cusps = [];
-  for (let i = 0; i < 12; i++) {
-    cusps.push(((asc + i * 30) % 360 + 360) % 360);
-  }
-  return { asc, mc, cusps };
+function julianDay(year, month, day, hourUtc) {
+  let y = year, m = month;
+  if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + hourUtc / 24 + B - 1524.5;
 }
 
-function getHouseNumber(planetLon, ascLon) {
-  const diff = ((planetLon - ascLon) % 360 + 360) % 360;
-  return Math.floor(diff / 30) + 1;
-}
+function calcChart(name, dateStr, timeStr, cityStr) {
+  const [y, m, d] = (dateStr || "1995-05-15").split("-").map(Number);
+  const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
+  const cityKey = String(cityStr || "Москва").trim().toLowerCase();
+  const geo = CITIES[cityKey] || { lat: 55.7558, lon: 37.6173, tz: 3 };
 
-function calcAspects(planets) {
-  const ASPECTS = [
+  const hourUtc = (hh + mm / 60) - geo.tz;
+  const jd = julianDay(y, m, d, hourUtc);
+  const T = (jd - 2451545.0) / 36525.0;
+
+  // Солнце и Луна + основные планеты (упрощённая эфемеридная модель)
+  const sunLon = normDeg(280.460 + 36000.771 * T + 1.915 * Math.sin((357.528 + 35999.050 * T) * Math.PI / 180));
+  const moonLon = normDeg(218.316 + 481267.881 * T + 6.289 * Math.sin((134.963 + 477198.867 * T) * Math.PI / 180));
+  const mercLon = normDeg(sunLon + 22 * Math.sin((174.795 + 149472.515 * T) * Math.PI / 180));
+  const venusLon = normDeg(sunLon + 41 * Math.sin((50.416 + 58517.803 * T) * Math.PI / 180));
+  const marsLon = normDeg(355.433 + 19140.299 * T + 10.691 * Math.sin((19.373 + 19139.858 * T) * Math.PI / 180));
+  const jupLon = normDeg(34.351 + 3034.906 * T + 5.555 * Math.sin((20.020 + 3034.687 * T) * Math.PI / 180));
+  const satLon = normDeg(50.077 + 1222.114 * T + 6.406 * Math.sin((317.020 + 1221.551 * T) * Math.PI / 180));
+  const uraLon = normDeg(314.055 + 428.467 * T);
+  const nepLon = normDeg(304.348 + 218.486 * T);
+  const pluLon = normDeg(238.929 + 145.207 * T);
+
+  // Звёздное время, ASC и MC
+  const gmst = normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+  const lst = normDeg(gmst + geo.lon) * Math.PI / 180;
+  const eps = 23.4393 * Math.PI / 180;
+  const latRad = geo.lat * Math.PI / 180;
+
+  const mcLon = normDeg(Math.atan2(Math.sin(lst), Math.cos(lst) * Math.cos(eps)) * 180 / Math.PI);
+  const ascLon = normDeg(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(latRad) * Math.sin(eps)) * 180 / Math.PI);
+
+  const rawPlanets = [
+    { name: "Солнце", lon: sunLon },
+    { name: "Луна", lon: moonLon },
+    { name: "Меркурий", lon: mercLon },
+    { name: "Венера", lon: venusLon },
+    { name: "Марс", lon: marsLon },
+    { name: "Юпитер", lon: jupLon },
+    { name: "Сатурн", lon: satLon },
+    { name: "Уран", lon: uraLon },
+    { name: "Нептун", lon: nepLon },
+    { name: "Плутон", lon: pluLon }
+  ];
+
+  const planets = rawPlanets.map(p => {
+    const info = formatLon(p.lon);
+    const house = Math.floor(normDeg(p.lon - ascLon) / 30) + 1;
+    return { name: p.name, ...info, house };
+  });
+
+  const aspectDefs = [
     { name: "Соединение", angle: 0, orb: 7 },
     { name: "Секстиль", angle: 60, orb: 5 },
     { name: "Квадрат", angle: 90, orb: 6 },
     { name: "Трин", angle: 120, orb: 6 },
     { name: "Оппозиция", angle: 180, orb: 7 }
   ];
-  const result = [];
+
+  const aspects = [];
   for (let i = 0; i < planets.length; i++) {
     for (let j = i + 1; j < planets.length; j++) {
       let diff = Math.abs(planets[i].longitude - planets[j].longitude);
       if (diff > 180) diff = 360 - diff;
-      for (const asp of ASPECTS) {
-        const delta = Math.abs(diff - asp.angle);
-        if (delta <= asp.orb) {
-          result.push({
+      for (const a of aspectDefs) {
+        const orb = Math.abs(diff - a.angle);
+        if (orb <= a.orb) {
+          aspects.push({
             p1: planets[i].name,
             p2: planets[j].name,
-            aspect: asp.name,
-            orb: Number(delta.toFixed(1))
+            aspect: a.name,
+            orb: Number(orb.toFixed(1))
           });
+          break;
         }
       }
     }
   }
-  return result;
-}
-
-async function geocodeCity(city) {
-  if (!city) return { lat: 55.7558, lon: 37.6173, tzOffset: 3, resolved: "Москва" };
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(city)}`;
-    const res = await fetch(url, { headers: { "User-Agent": "AstroKnownTMA/1.0" } });
-    const data = await res.json();
-    if (data && data[0]) {
-      const lat = parseFloat(data[0].lat);
-      const lon = parseFloat(data[0].lon);
-      const tzOffset = Math.round(lon / 15);
-      return { lat, lon, tzOffset, resolved: data[0].display_name.split(",")[0] };
-    }
-  } catch (e) {}
-  return { lat: 55.7558, lon: 37.6173, tzOffset: 3, resolved: city };
-}
-
-async function calculateSingleChart({ name, date, time, city }) {
-  const geo = await geocodeCity(city);
-  const [year, month, day] = (date || "1995-05-15").split("-").map(Number);
-  const [hour, minute] = (time || "12:00").split(":").map(Number);
-
-  const utcMillis = Date.UTC(year, month - 1, day, hour - geo.tzOffset, minute, 0);
-  const astroDate = new Date(utcMillis);
-
-  const bodies = [
-    { key: "Sun", name: "Солнце" },
-    { key: "Moon", name: "Луна" },
-    { key: "Mercury", name: "Меркурий" },
-    { key: "Venus", name: "Венера" },
-    { key: "Mars", name: "Марс" },
-    { key: "Jupiter", name: "Юпитер" },
-    { key: "Saturn", name: "Сатурн" },
-    { key: "Uranus", name: "Уран" },
-    { key: "Neptune", name: "Нептун" },
-    { key: "Pluto", name: "Плутон" }
-  ];
-
-  const { asc, mc } = calcHousesAndAsc(astroDate, geo.lat, geo.lon);
-
-  const planets = bodies.map((b) => {
-    const vec = Astronomy.GeoVector(b.key, astroDate, true);
-    const ecl = Astronomy.Ecliptic(vec);
-    const pos = degToSign(ecl.elon);
-    return {
-      name: b.name,
-      ...pos,
-      house: getHouseNumber(pos.longitude, asc)
-    };
-  });
-
-  const aspects = calcAspects(planets);
 
   return {
     name: name || "Карта",
-    input: { date, time: time || "12:00", city: geo.resolved },
-    ascendant: degToSign(asc),
-    mc: degToSign(mc),
+    input: { date: dateStr, time: timeStr, city: cityStr },
+    ascendant: formatLon(ascLon),
+    mc: formatLon(mcLon),
     planets,
     aspects
   };
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 200, headers: { "Access-Control-Allow-Origin": "*" }, body: "" };
-  }
+module.exports = async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") return res.status(200).end();
+
   try {
-    const body = JSON.parse(event.body || "{}");
-    if (body.mode === "synastry" && body.person1 && body.person2) {
-      const chart1 = await calculateSingleChart(body.person1);
-      const chart2 = await calculateSingleChart(body.person2);
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-        body: JSON.stringify({ chart1, chart2 })
-      };
-    }
-    const chart = await calculateSingleChart(body);
-    return {
-      statusCode: 200,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-      body: JSON.stringify({ chart })
-    };
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    const chart = calcChart(body.name, body.date, body.time, body.city);
+    return res.status(200).json({ chart });
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+    return res.status(500).json({ error: err.message });
   }
 };
