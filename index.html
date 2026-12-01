@@ -108,25 +108,82 @@
     .scroll-area {
       flex: 1;
       overflow-y: auto;
-      padding: 12px 14px 18px;
+      padding: 12px 14px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
-    /* ONBOARDING HERO */
-    .hero-box {
+    /* NAKED WHEEL ON BACKGROUND (NO CARD / NO BORDER) */
+    .wheel-naked {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+    .wheel-caption {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+    .wheel-caption strong { color: var(--text); font-weight: 700; }
+    .wheel-box {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    .wheel-box svg { width: 100%; height: 100%; display: block; }
+
+    /* SELECTED ELEMENT & ASPECTS BAR (VISIBLE WHEN PERSONAL CHART EXISTS) */
+    .interactive-bar {
+      width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .interactive-bar.show { display: flex; }
+    .interactive-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+    .interactive-sel { font-weight: 700; color: var(--accent); }
+    .interactive-hint { color: var(--muted); font-size: 11px; }
+
+    .aspect-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .aspect-pills::-webkit-scrollbar { display: none; }
+    .asp-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .asp-pill.hard { border-color: rgba(212, 93, 93, 0.55); }
+    .asp-pill.soft { border-color: rgba(94, 163, 208, 0.55); }
+
+    /* ONBOARDING CTA FOR NEWCOMERS */
+    .onboard-cta {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
-    .hero-title { font-size: 14.5px; font-weight: 700; line-height: 1.3; }
-    .hero-sub { font-size: 12px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
-    .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .onboard-title { font-size: 14px; font-weight: 700; }
+    .onboard-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .onboard-btns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
     .btn-gold {
       background: var(--accent);
       color: var(--accent-fg);
@@ -195,65 +252,6 @@
     .t-purpose { border-left-color: #4da6e0; }
     .t-purpose .topic-head svg { color: #4da6e0; }
 
-    /* WHEEL PANEL */
-    .wheel-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .wheel-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .wheel-name { font-size: 13.5px; font-weight: 700; }
-    .wheel-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-    .wheel-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .wheel-box { width: 100%; max-width: 300px; aspect-ratio: 1 / 1; margin: 0 auto; }
-    .wheel-box svg { width: 100%; height: 100%; display: block; }
-
-    @keyframes wheelOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .zodiac-ring { transform-origin: 200px 200px; animation: wheelOrbit 200s linear infinite; }
-    .wheel-box.paused .zodiac-ring { animation-play-state: paused; }
-
-    .interactive-bar {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .interactive-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
-    .interactive-sel { font-weight: 700; color: var(--accent); }
-    .interactive-hint { color: var(--muted); font-size: 11px; }
-
-    .aspect-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-    .aspect-pills::-webkit-scrollbar { display: none; }
-    .asp-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 11.5px;
-      padding: 5px 9px;
-      border-radius: 8px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .asp-pill.hard { border-color: rgba(212, 93, 93, 0.55); }
-    .asp-pill.soft { border-color: rgba(94, 163, 208, 0.55); }
-
     /* TAROT BOX */
     .tarot-card {
       background: var(--surface);
@@ -269,7 +267,8 @@
     .tarot-desc { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 
     /* CHAT */
-    .chat-controls { display: flex; justify-content: center; }
+    .chat-controls { display: none; justify-content: center; }
+    .chat-controls.show { display: flex; }
     .ghost-pill {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -322,21 +321,17 @@
       font-size: 11px;
       color: var(--muted);
     }
-    .inline-nudge {
-      margin-top: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-block;
-    }
 
-    /* BOTTOM BAR */
-    .chips { display: flex; gap: 7px; overflow-x: auto; padding: 6px 14px 8px; scrollbar-width: none; flex-shrink: 0; }
+    /* BOTTOM BAR (UNLOCKED AFTER PERSONAL CHART IS CREATED) */
+    .chat-dock {
+      display: none;
+      flex-direction: column;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+    .chat-dock.show { display: flex; }
+
+    .chips { display: flex; gap: 7px; overflow-x: auto; padding: 6px 14px 8px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
       background: var(--surface);
@@ -351,12 +346,10 @@
 
     .input-row {
       padding: 8px 14px 14px;
-      background: var(--bg);
       border-top: 1px solid var(--border);
       display: flex;
       gap: 8px;
       align-items: center;
-      flex-shrink: 0;
     }
     .input-field {
       flex: 1;
@@ -504,15 +497,33 @@
 
 <main class="scroll-area" id="feed">
 
-  <!-- СТАРТОВЫЙ БЛОК ДЛЯ НОВИЧКА -->
-  <section class="hero-box" id="onboardingHero">
-    <div>
-      <div class="hero-title">Разбери, что происходит в твоей жизни</div>
-      <div class="hero-sub">Сделай личную натальную карту по дате рождения или открой короткую обучалку, чтобы понимать, куда смотреть.</div>
+  <!-- СТАТИЧНЫЙ НАТАЛЬНЫЙ КРУГ ПРЯМО НА ФОНЕ (БЕЗ ОКОШКА И БЕЗ ВРАЩЕНИЯ) -->
+  <section class="wheel-naked" id="wheelSection">
+    <div class="wheel-caption">
+      <strong id="wName">Карта дня · Москва</strong>
+      <span id="wMeta">ASC — · MC —</span>
     </div>
-    <div class="hero-actions">
-      <button class="btn-gold" id="heroCreateBtn">+ Своя карта</button>
-      <button class="btn-outline" id="heroGuideBtn">Обучалка (3 графы)</button>
+
+    <div class="wheel-box" id="wheelBox"></div>
+
+    <div class="interactive-bar" id="interactiveBar">
+      <div class="interactive-head">
+        <span>Выбрано: <span class="interactive-sel" id="selLabel">Солнце</span></span>
+        <span class="interactive-hint" id="selHint">Тапни по планете или аспекту</span>
+      </div>
+      <div class="aspect-pills" id="aspectPills"></div>
+    </div>
+  </section>
+
+  <!-- ПРЕДЛОЖЕНИЕ СДЕЛАТЬ СВОЮ КАРТУ (ДЛЯ НОВИЧКА) -->
+  <section class="onboard-cta" id="onboardCta">
+    <div>
+      <div class="onboard-title">Сейчас показана общая карта дня по Москве</div>
+      <div class="onboard-desc">Чтобы разборы и вопросы нейросети работали по твоей жизни — вбей свою дату, время и город рождения.</div>
+    </div>
+    <div class="onboard-btns">
+      <button class="btn-gold" id="ctaCreateBtn">+ Сделать свою наталку</button>
+      <button class="btn-outline" id="ctaGuideBtn">Обучалка (3 графы)</button>
     </div>
   </section>
 
@@ -562,28 +573,6 @@
     </div>
   </section>
 
-  <!-- ДОМАШНИЙ ВРАЩАЮЩИЙСЯ КРУГ -->
-  <section class="wheel-panel" id="wheelPanel">
-    <div class="wheel-top">
-      <div>
-        <div class="wheel-name" id="wName">Карта дня · Москва</div>
-        <div class="wheel-meta" id="wMeta">ASC — · MC —</div>
-      </div>
-      <span class="wheel-tag" id="wBadge">Сегодня · МСК</span>
-    </div>
-
-    <div class="wheel-box" id="wheelBox"></div>
-
-    <div class="interactive-bar">
-      <div class="interactive-head">
-        <span>Выбрано: <span class="interactive-sel" id="selLabel">Солнце</span></span>
-        <span class="interactive-hint" id="selHint">Тапни по планете или аспекту</span>
-      </div>
-      <div class="aspect-pills" id="aspectPills"></div>
-      <button class="mini-act" id="spinToggle" style="align-self:flex-start;">⟳ Пауза / Вращение</button>
-    </div>
-  </section>
-
   <!-- АРКАН ТАРО -->
   <section class="tarot-card" id="tarotCardBox">
     <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -593,19 +582,21 @@
     <div class="tarot-desc" id="tarotDesc">Нажми «Вытянуть аркан», чтобы подставить вопрос по старшему аркану в панель ниже.</div>
   </section>
 
-  <div class="chat-controls">
+  <div class="chat-controls" id="chatControls">
     <button class="ghost-pill" id="clearBtn">↺ Новый диалог</button>
   </div>
 </main>
 
-<div class="chips" id="chips"></div>
-
-<div class="input-row">
-  <input class="input-field" id="qInput" maxlength="220" placeholder="Задай вопрос нейросети (до 220 симв.)..." />
-  <button class="send-btn" id="sendBtn">↑</button>
+<!-- ПАНЕЛЬ ВОПРОСОВ НЕЙРОСЕТИ (ОТКРЫВАЕТСЯ ПОСЛЕ СОЗДАНИЯ ЛИЧНОЙ КАРТЫ) -->
+<div class="chat-dock" id="chatDock">
+  <div class="chips" id="chips"></div>
+  <div class="input-row">
+    <input class="input-field" id="qInput" maxlength="220" placeholder="Задай вопрос нейросети (до 220 симв.)..." />
+    <button class="send-btn" id="sendBtn">↑</button>
+  </div>
 </div>
 
-<!-- МЕНЮ -->
+<!-- МЕНЮ / ПАНЕЛЬ ВВОДА НАТАЛЬНОЙ КАРТЫ -->
 <div class="backdrop" id="backdrop"></div>
 <aside class="drawer" id="drawer">
   <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -625,16 +616,16 @@
     <div id="savedContainer"></div>
 
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-      <strong style="font-size:13px;">Новая натальная карта</strong>
+      <strong style="font-size:13.5px;color:var(--accent);">Введи данные своей натальной карты</strong>
       <div class="lbl">Имя</div>
-      <input class="inp" id="fName" placeholder="Имя" />
+      <input class="inp" id="fName" placeholder="Твоё имя" />
       <div class="lbl">Дата рождения</div>
       <input class="inp" id="fDate" type="date" value="1995-05-15" />
       <div class="lbl">Время рождения</div>
       <input class="inp" id="fTime" type="time" value="12:00" />
-      <div class="lbl">Город</div>
+      <div class="lbl">Город рождения</div>
       <input class="inp" id="fCity" value="Москва" />
-      <button class="sub-btn" id="saveChartBtn">Рассчитать и сохранить</button>
+      <button class="sub-btn" id="saveChartBtn">Рассчитать и открыть разбор</button>
     </div>
   </div>
 
@@ -651,7 +642,7 @@
       <strong>Графа 3 · Аспекты</strong>
       Связи между планетами в градусах: квадраты и оппозиции дают трение и рост, трины и секстили — поток, соединения — сплав.
     </div>
-    <button class="sub-btn" id="guideToCreateBtn">Понял, построить свою карту</button>
+    <button class="sub-btn" id="guideToCreateBtn">Понял, ввести свою карту</button>
   </div>
 
   <div id="pane-synastry" style="display:none;">
@@ -677,8 +668,8 @@
   const scope = tgUser?.id ? `tg_${tgUser.id}` : "web_guest";
   document.getElementById("tgUid").textContent = tgUser?.id || "guest";
 
-  const KEY_CHARTS = `astro_v3_charts_${scope}`;
-  const KEY_ACTIVE = `astro_v3_active_${scope}`;
+  const KEY_CHARTS = `astro_v4_charts_${scope}`;
+  const KEY_ACTIVE = `astro_v4_active_${scope}`;
 
   const ZODIAC_GLYPHS = ["♈\uFE0E","♉\uFE0E","♊\uFE0E","♋\uFE0E","♌\uFE0E","♍\uFE0E","♎\uFE0E","♏\uFE0E","♐\uFE0E","♑\uFE0E","♒\uFE0E","♓\uFE0E"];
   const PLANET_GLYPHS = {
@@ -724,7 +715,8 @@
     dailyMsk: null,
     syn1: "",
     syn2: "",
-    tarot: ARCANA[0]
+    tarot: ARCANA[0],
+    pendingQuestion: ""
   };
 
   function persist() {
@@ -743,13 +735,13 @@
     document.body.classList.toggle("light", mode === "day");
     dayBtn.classList.toggle("active", mode === "day");
     nightBtn.classList.toggle("active", mode === "night");
-    localStorage.setItem("astro_v3_theme", mode);
+    localStorage.setItem("astro_v4_theme", mode);
     const ch = currentChart();
     if (ch) drawWheel(ch);
   }
   dayBtn.onclick = () => applyTheme("day");
   nightBtn.onclick = () => applyTheme("night");
-  if (localStorage.getItem("astro_v3_theme") === "day") applyTheme("day");
+  if (localStorage.getItem("astro_v4_theme") === "day") applyTheme("day");
 
   // DRAWER
   const drawer = document.getElementById("drawer");
@@ -771,19 +763,33 @@
   backdrop.onclick = hideMenu;
   document.querySelectorAll(".menu-tab").forEach(btn => { btn.onclick = () => openDrawerTab(btn.dataset.tab); });
 
-  document.getElementById("heroCreateBtn").onclick = () => { openDrawerTab("charts"); setTimeout(() => document.getElementById("fName").focus(), 200); };
-  document.getElementById("heroGuideBtn").onclick = () => openDrawerTab("guide");
-  document.getElementById("guideToCreateBtn").onclick = () => { openDrawerTab("charts"); setTimeout(() => document.getElementById("fName").focus(), 150); };
+  function promptCreateChart(queuedQuestion) {
+    if (queuedQuestion) state.pendingQuestion = queuedQuestion;
+    openDrawerTab("charts");
+    setTimeout(() => document.getElementById("fName").focus(), 180);
+  }
 
-  // COLORED TOPIC BUTTONS
+  document.getElementById("ctaCreateBtn").onclick = () => promptCreateChart("");
+  document.getElementById("ctaGuideBtn").onclick = () => openDrawerTab("guide");
+  document.getElementById("guideToCreateBtn").onclick = () => promptCreateChart("");
+
+  // COLORED TOPIC BUTTONS:
+  // Если своей карты ещё нет -> открывает панель создания своей наталки; если уже есть -> сразу шлёт вопрос в нейросеть
   document.querySelectorAll(".topic-btn").forEach(btn => {
-    btn.onclick = () => { if (btn.dataset.q) sendChat(btn.dataset.q); };
+    btn.onclick = () => {
+      const q = btn.dataset.q;
+      if (!q) return;
+      if (!state.charts.length) {
+        promptCreateChart(q);
+      } else {
+        sendChat(q);
+      }
+    };
   });
 
-  // ==================== SVG WHEEL ====================
+  // ==================== STATIC SVG WHEEL (NO SPIN, FIXED SIGNS) ====================
   const wheelBox = document.getElementById("wheelBox");
   const qInput = document.getElementById("qInput");
-  document.getElementById("spinToggle").onclick = () => wheelBox.classList.toggle("paused");
 
   function lonToDeg(lon, asc) { return 180 - (((lon - asc) % 360 + 360) % 360); }
   function pt(cx, cy, r, deg) { const rad = (deg * Math.PI) / 180; return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }; }
@@ -799,24 +805,24 @@
     const cDim = isDay ? "#656d82" : "#8a92a6", cGold = isDay ? "#b88922" : "#dfb452";
     const cSoft = isDay ? "#2976a8" : "#5ea3d0", cHard = isDay ? "#be3a3a" : "#d45d5d";
 
-    const cx = 200, cy = 200, rOut = 192, rZodIn = 160, rHouseIn = 136, rPl = 111, rAsp = 82;
+    const cx = 200, cy = 200, rOut = 194, rZodIn = 162, rHouseIn = 138, rPl = 113, rAsp = 84;
     const asc = chart.ascendant.longitude, mc = chart.mc.longitude;
 
     let out = `<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">`;
     out += `<circle cx="${cx}" cy="${cy}" r="${rOut}" fill="${cBg}" stroke="${cLine}" stroke-width="1.4"/>`;
 
-    out += `<g class="zodiac-ring">`;
+    // Статичное кольцо знаков Зодиака (строго на своих градусах)
     for (let i = 0; i < 12; i++) {
       const a1 = lonToDeg(i * 30, asc), a2 = lonToDeg((i + 1) * 30, asc);
       out += `<path d="${sectorPath(cx, cy, rOut, rZodIn, a1, a2)}" fill="${i % 2 === 0 ? cAlt : cBg}" stroke="${cLine}" stroke-width="1"/>`;
       const mid = pt(cx, cy, (rOut + rZodIn) / 2, lonToDeg(i * 30 + 15, asc));
-      out += `<text x="${mid.x.toFixed(1)}" y="${mid.y.toFixed(1)}" fill="${cGold}" font-family="serif" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">${ZODIAC_GLYPHS[i]}</text>`;
+      out += `<text x="${mid.x.toFixed(1)}" y="${mid.y.toFixed(1)}" fill="${cGold}" font-family="serif" font-size="15.5" font-weight="600" text-anchor="middle" dominant-baseline="central">${ZODIAC_GLYPHS[i]}</text>`;
     }
-    out += `</g>`;
 
     out += `<circle cx="${cx}" cy="${cy}" r="${rHouseIn}" fill="${cBg}" stroke="${cLine}" stroke-width="1"/>`;
     out += `<circle cx="${cx}" cy="${cy}" r="${rAsp}" fill="${cAlt}" stroke="${cLine}" stroke-width="1"/>`;
 
+    // Дома
     for (let h = 0; h < 12; h++) {
       const cusp = (asc + h * 30) % 360, ang = lonToDeg(cusp, asc), axis = h === 0 || h === 6;
       const p1 = pt(cx, cy, rZodIn, ang), p2 = pt(cx, cy, axis ? rAsp - 6 : rAsp, ang);
@@ -832,6 +838,7 @@
     out += `<text x="${ascPos.x.toFixed(1)}" y="${ascPos.y.toFixed(1)}" fill="${cGold}" font-size="9" font-weight="800" text-anchor="middle">ASC</text>`;
     out += `<text x="${mcPos.x.toFixed(1)}" y="${mcPos.y.toFixed(1)}" fill="${cGold}" font-size="9" font-weight="800" text-anchor="middle">MC</text>`;
 
+    // Аспекты
     const pMap = {};
     chart.planets.forEach(p => { pMap[p.name] = p; });
 
@@ -845,6 +852,7 @@
       out += `<line class="svg-asp" data-aidx="${idx}" x1="${a1.x.toFixed(1)}" y1="${a1.y.toFixed(1)}" x2="${a2.x.toFixed(1)}" y2="${a2.y.toFixed(1)}" stroke="${stroke}" stroke-width="1.5" opacity="0.78" style="cursor:pointer;"/>`;
     });
 
+    // Планеты
     const sorted = [...chart.planets].sort((a, b) => a.longitude - b.longitude);
     const angles = sorted.map(p => lonToDeg(p.longitude, asc));
     for (let pass = 0; pass < 4; pass++) {
@@ -886,10 +894,18 @@
     }
 
     wheelBox.querySelectorAll(".svg-pl").forEach(g => {
-      g.onclick = () => { const p = chart.planets.find(x => x.name === g.dataset.pname); if (p) pickPlanet(p); };
+      g.onclick = () => {
+        if (!state.charts.length) { promptCreateChart(""); return; }
+        const p = chart.planets.find(x => x.name === g.dataset.pname);
+        if (p) pickPlanet(p);
+      };
     });
     wheelBox.querySelectorAll(".svg-asp").forEach(ln => {
-      ln.onclick = () => { const a = aspects[Number(ln.dataset.aidx)]; if (a) pickAspect(a); };
+      ln.onclick = () => {
+        if (!state.charts.length) { promptCreateChart(""); return; }
+        const a = aspects[Number(ln.dataset.aidx)];
+        if (a) pickAspect(a);
+      };
     });
 
     if (chart.planets[0]) {
@@ -933,7 +949,7 @@
     [s1, s2, tc].forEach(s => { s.innerHTML = ""; });
 
     if (!state.charts.length) {
-      box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Сохранённых карт пока нет. На главной крутится карта сегодняшнего дня по Москве.</div>`;
+      box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Сохранённых карт пока нет. Вбей свои данные ниже, чтобы открыть разбор.</div>`;
     }
 
     state.charts.forEach((c, i) => {
@@ -986,9 +1002,18 @@
       state.charts.unshift(ch);
       state.activeId = ch.id;
       state.mode = "charts";
-      persist(); renderLists(); refreshUI(); hideMenu();
+      persist();
+      renderLists();
+      refreshUI();
+      hideMenu();
+
+      if (state.pendingQuestion) {
+        const q = state.pendingQuestion;
+        state.pendingQuestion = "";
+        sendChat(q);
+      }
     } catch (e) { alert(e.message); }
-    finally { btn.disabled = false; btn.textContent = "Рассчитать и сохранить"; }
+    finally { btn.disabled = false; btn.textContent = "Рассчитать и открыть разбор"; }
   };
 
   document.getElementById("runSynastryBtn").onclick = () => {
@@ -1016,16 +1041,21 @@
   function refreshUI() {
     const ch = currentChart();
     const hasPersonal = state.charts.length > 0;
-    document.getElementById("onboardingHero").style.display = hasPersonal ? "none" : "flex";
-    document.getElementById("tarotCardBox").classList.toggle("show", state.mode === "tarot");
+
+    // Пока у пользователя нет своей карты: показан CTA-блок создания, а панель чата с нейросетью скрыта
+    document.getElementById("onboardCta").style.display = hasPersonal ? "none" : "flex";
+    document.getElementById("interactiveBar").classList.toggle("show", hasPersonal);
+    document.getElementById("chatDock").classList.toggle("show", hasPersonal);
+    document.getElementById("chatControls").classList.toggle("show", hasPersonal);
+    document.getElementById("tarotCardBox").classList.toggle("show", hasPersonal && state.mode === "tarot");
 
     const title = document.getElementById("topTitle"), sub = document.getElementById("topSub");
-    if (state.mode === "synastry") {
+    if (state.mode === "synastry" && hasPersonal) {
       title.textContent = "Синастрия";
       const a = state.charts.find(x => x.id === state.syn1) || ch;
       const b = state.charts.find(x => x.id === state.syn2) || state.charts[1] || ch;
       sub.textContent = a && b ? `${a.name} + ${b.name}` : "Выбери две карты";
-    } else if (state.mode === "tarot") {
+    } else if (state.mode === "tarot" && hasPersonal) {
       title.textContent = "Аркан Таро";
       sub.textContent = `${state.tarot.name}${ch ? " · " + ch.name : ""}`;
     } else {
@@ -1036,9 +1066,8 @@
     if (ch) {
       document.getElementById("wName").textContent = hasPersonal
         ? `${ch.name} · ${ch.input.city}`
-        : `Карта дня · Москва (${ch.input.date.split("-").reverse().join(".")})`;
+        : `Текущая карта · Москва (${ch.input.date.split("-").reverse().join(".")})`;
       document.getElementById("wMeta").textContent = `ASC ${ch.ascendant.formatted} · MC ${ch.mc.formatted}`;
-      document.getElementById("wBadge").textContent = hasPersonal ? "Личная карта" : "Сегодня · МСК";
       drawWheel(ch);
     }
 
@@ -1065,19 +1094,15 @@
     feed.scrollTop = feed.scrollHeight;
   }
 
-  function addAiBubble(txt, ctx, showNudge) {
+  function addAiBubble(txt, ctx) {
     const r = document.createElement("div");
     r.className = "msg-ai-row";
     r.innerHTML = `
       <div class="msg-avatar">☉\uFE0E</div>
       <div class="msg-ai">
         ${esc(txt)}
-        ${showNudge ? `<div><button class="inline-nudge">+ Вбить свою дату рождения для точного разбора</button></div>` : ""}
         <div class="msg-ctx">Контекст: ${esc(ctx)}</div>
       </div>`;
-    if (showNudge) {
-      r.querySelector(".inline-nudge").onclick = () => { openDrawerTab("charts"); setTimeout(() => document.getElementById("fName").focus(), 200); };
-    }
     feed.appendChild(r);
     feed.scrollTop = feed.scrollHeight;
   }
@@ -1085,6 +1110,11 @@
   document.getElementById("clearBtn").onclick = () => feed.querySelectorAll(".msg-user, .msg-ai-row").forEach(n => n.remove());
 
   async function sendChat(forcedText) {
+    if (!state.charts.length) {
+      promptCreateChart(forcedText || qInput.value);
+      return;
+    }
+
     const text = (forcedText || qInput.value).trim();
     if (!text) return;
     if (!forcedText) qInput.value = "";
@@ -1093,7 +1123,6 @@
     if (!ch) return;
 
     addUserBubble(text);
-    const isGuestChart = state.charts.length === 0;
 
     let payloadChart = ch;
     let ctxText = `${ch.name} · ${ch.input.date.split("-").reverse().join(".")} (${ch.input.city})`;
@@ -1115,9 +1144,9 @@
         body: JSON.stringify({ message: text, mode: state.mode, chartData: payloadChart })
       });
       const data = await res.json();
-      addAiBubble(data.reply || "Нет ответа.", ctxText, isGuestChart);
+      addAiBubble(data.reply || "Нет ответа.", ctxText);
     } catch (e) {
-      addAiBubble("Нет связи с сервером.", ctxText, false);
+      addAiBubble("Нет связи с сервером.", ctxText);
     }
   }
 
