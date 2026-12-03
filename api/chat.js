@@ -1,3 +1,10 @@
+let shem = null;
+try {
+  shem = require("./Shem");
+} catch (_) {
+  shem = null;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
@@ -8,7 +15,9 @@ module.exports = async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.status(200).json({ reply: "Не задан GEMINI_API_KEY в настройках Vercel (Environment Variables)." });
+      return res.status(200).json({
+        reply: "Не задан GEMINI_API_KEY в настройках Vercel (Environment Variables)."
+      });
     }
 
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
@@ -36,14 +45,30 @@ module.exports = async (req, res) => {
       contextSummary = summarizeChart(chartData);
     }
 
-    const systemPrompt = `Ты — жёсткий, конкретный астролог-аналитик. Отвечай на русском языке.
+    const rolePrompt =
+      shem && typeof shem.rolePrompt === "string" && shem.rolePrompt.trim()
+        ? shem.rolePrompt.trim()
+        : "Ты — жёсткий, конкретный астролог-аналитик. Отвечай на русском языке.";
+
+    const extraRules = Array.isArray(shem?.rules) && shem.rules.length
+      ? shem.rules.map((r, i) => `${i + 1}. ${r}`).join("\n")
+      : [
+          "1. Пиши простым, живым, чётким языком без эзотерической воды и без вступлений («Конечно», «Давайте разберём»).",
+          "2. Не используй звёздочки ** и markdown-разметку — пиши чистым текстом с абзацами или тире.",
+          "3. Дай законченный, полный разбор по сути вопроса (3–5 содержательных пунктов): назови конкретную планету/дом/аспект из данных и прямо объясни, как это проявляется в жизни, деньгах, отношениях или характере, и что с этим делать.",
+          "4. Опирайся только на эти данные:"
+        ].join("\n");
+
+    const systemPrompt = `${rolePrompt} Отвечай на русском языке.
 
 ПРАВИЛА ОТВЕТА:
-1. Пиши простым, живым, чётким языком без эзотерической воды и без вступлений («Конечно», «Давайте разберём»).
-2. Не используй звёздочки ** и markdown-разметку — пиши чистым текстом с абзацами или тире.
-3. Дай законченный, полный разбор по сути вопроса (3–5 содержательных пунктов): назови конкретную планету/дом/аспект из данных и прямо объясни, как это проявляется в жизни, деньгах, отношениях или характере, и что с этим делать.
-4. Опирайся только на эти данные:
+${extraRules}
 ${contextSummary}`;
+
+    const temp =
+      typeof shem?.temperature === "number" && shem.temperature >= 0 && shem.temperature <= 2
+        ? shem.temperature
+        : 0.45;
 
     const candidates = [
       { model: "gemini-3.5-flash-lite", thinkingLevel: "minimal" },
@@ -62,7 +87,7 @@ ${contextSummary}`;
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: "user", parts: [{ text: message }] }],
           generationConfig: {
-            temperature: 0.45,
+            temperature: temp,
             maxOutputTokens: 1024,
             thinkingConfig: { thinkingLevel: item.thinkingLevel }
           }
