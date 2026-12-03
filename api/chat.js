@@ -108,3 +108,15 @@ ${contextSummary}`;
     return res.status(200).json({ reply: "Сбой сервера: " + err.message });
   }
 };
+
+const modes = shem?.responseModes;
+const modesBlock = modes
+  ? `\n\nВАРИАНТЫ РЕАКЦИИ (ВЫБЕРИ ПОДХОДЯЩИЙ ПОД ЗАПРОС):\n- Прямой удар: ${modes.deepHit || ""}\n- Отказ: ${modes.pushback || ""}\n- Встречный вопрос: ${modes.mirrorQuestion || ""}`
+  : "";
+
+const systemPrompt = `${rolePrompt} Отвечай на русском языке.
+
+ПРАВИЛА ОТВЕТА:
+${extraRules}${modesBlock}
+${contextSummary}`;
+
