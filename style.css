@@ -118,7 +118,6 @@ header {
   gap: 12px;
 }
 
-/* ASTRO-ONLINE STYLE STATIC WHEEL ON BACKGROUND */
 .wheel-naked {
   display: flex;
   flex-direction: column;
@@ -143,7 +142,6 @@ header {
 }
 .wheel-box svg { width: 100%; height: 100%; display: block; }
 
-/* CURRENT SKY SUMMARY + INLINE FORM FOR NEWCOMERS */
 .current-brief {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -182,7 +180,6 @@ header {
 .home-form-sub { font-size: 12px; color: var(--muted); line-height: 1.38; margin-top: 2px; }
 .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-/* ANALYTICS CARDS (ONLY WHEN PERSONAL CHART IS ACTIVE) */
 .astro-sheet { display: none; flex-direction: column; gap: 8px; }
 .astro-sheet.show { display: flex; }
 
@@ -248,7 +245,6 @@ header {
 .td-pos { color: var(--accent); font-variant-numeric: tabular-nums; }
 .td-house { text-align: right; color: var(--muted); }
 
-/* PARASITES BLOCK */
 .parasite-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -288,7 +284,6 @@ header {
 .parasite-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
 .parasite-tag { font-size: 11px; font-weight: 700; color: var(--danger); white-space: nowrap; }
 
-/* 8 SCENARIOS */
 .topics-section { display: none; flex-direction: column; gap: 8px; }
 .topics-section.show { display: flex; }
 .section-label {
@@ -341,7 +336,6 @@ header {
 .t-lever   { border-left-color: #38bdf8; }
 .t-lever .topic-head svg { color: #38bdf8; }
 
-/* TAROT & CHAT */
 .tarot-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -458,7 +452,6 @@ header {
   flex-shrink: 0;
 }
 
-/* BURGER DRAWER (PERSONAL CABINET) */
 .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 40; display: none; }
 .backdrop.open { display: block; }
 .drawer {
@@ -612,4 +605,3 @@ header {
   border-radius: 7px;
   cursor: pointer;
 }
-
