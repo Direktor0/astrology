@@ -804,24 +804,23 @@
       border-color: rgba(223, 180, 82, 0.58);
       box-shadow: 0 6px 24px rgba(223, 180, 82, 0.10);
     }
-    .offer-cover {
+        .offer-cover {
       position: relative;
       width: 100%;
-      height: 185px;
+      height: auto;
       background: var(--surface-2);
       overflow: hidden;
     }
     .offer-cover img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      height: auto;
       display: block;
     }
     .offer-cover::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(14,16,22,0.08) 40%, rgba(14,16,22,0.72) 100%);
+      background: linear-gradient(180deg, rgba(14,16,22,0.18) 0%, rgba(14,16,22,0) 32%);
       pointer-events: none;
     }
     .offer-cover-badge {
