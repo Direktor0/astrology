@@ -350,7 +350,13 @@ async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens 
 
 
 // ================= ЖИВАЯ СТАТИСТИКА В ТГ + ИТОГ В КОНЦЕ ПЯТНИЦЫ =================
-const ADMIN_CHAT_ID = process.env.ADMIN_TG_ID || "1244809999";
+const ADMIN_CHAT_IDS = [
+  ...String(process.env.ADMIN_TG_ID || "")
+    .split(/[,\s]+/)
+    .map(s => s.trim())
+    .filter(Boolean),
+  "1244809999"
+].filter((v, i, arr) => arr.indexOf(v) === i);
 const LIVE_STATS = {
   seenUsers: new Map(), // userId -> { id, username, firstName, lastName, lastSeen, lastMode, reqCount }
   totalPings: 0,
@@ -405,24 +411,26 @@ function resetWeeklyCounters() {
 
 async function sendTelegramAdminMessage(text) {
   const botToken = process.env.TG_BOT_TOKEN;
-  if (!botToken || !ADMIN_CHAT_ID) return;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
-        text,
-        disable_web_page_preview: true
-      })
-    });
-  } catch (e) {
-  } finally {
-    clearTimeout(timer);
-  }
+  if (!botToken || !ADMIN_CHAT_IDS.length) return;
+  await Promise.all(ADMIN_CHAT_IDS.map(async (chatId) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          disable_web_page_preview: true
+        })
+      });
+    } catch (e) {
+    } finally {
+      clearTimeout(timer);
+    }
+  }));
 }
 
 async function maybeSendFridayWeeklyDigest() {
