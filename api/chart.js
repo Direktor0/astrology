@@ -46,7 +46,6 @@ const ASTRO_ONLINE_WEIGHTS = {
   "Плутон": 1,
   "Раху": 0.5,
   "Лилит": 0.5
-  // + ASC (1.5) + MC (1) = ровно 17 баллов
 };
 
 const RAD = Math.PI / 180;
@@ -243,8 +242,10 @@ function calcPlanetsMeeus(jd) {
   const rPlu = 40.72 + 6.68 * sinD(P) + 6.90 * cosD(P) - 1.18 * sinD(2 * P) - 0.03 * cosD(2 * P);
   const pluLon = normDeg(Math.atan2(ys + rPlu * sinD(lonHelioPlu) * cosD(latHelioPlu), xs + rPlu * cosD(lonHelioPlu) * cosD(latHelioPlu)) * DEG);
 
-  const lilithLon = normDeg(83.353243 + 4069.013711 * T);
-  const selenaLon = normDeg(297.850 + 5142.857 * T);
+  // Лилит (Чёрная Луна) = Средний лунный АПОГЕЙ (Перигей + 180°, Meeus)
+  const lilithLon = normDeg(263.353243 + 4069.013711 * T - 0.010320 * T * T);
+  // Селена (Белая Луна) = цикл ровно 7 лет (стандарт ZET / Astro-Online)
+  const selenaLon = normDeg(297.850 + 5142.857143 * T);
   const rahuLon = normDeg(125.044555 - 1934.136185 * T);
   const ketuLon = normDeg(rahuLon + 180);
   const chironLon = normDeg(209.35 + 0.01972 * (jd - 2451545.0));
@@ -340,7 +341,6 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
     return { name: p.name, core: p.core, ...info, house };
   });
 
-  // Мажорные и минорные аспекты с кодами для отрисовки точных векторных символов
   const aspectDefs = [
     { name: "Соединение", code: "conj", angle: 0, orb: 7, type: "conj" },
     { name: "Секстиль", code: "sext", angle: 60, orb: 5, type: "soft" },
@@ -378,7 +378,6 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
     }
   }
 
-  // Точный подсчёт стихий и качеств по весовой шкале Astro-Online (сумма = 17)
   const dignities = { domicile: [], exalt: [], exile: [], fall: [] };
   const rawEl = { fire: 0, earth: 0, air: 0, water: 0 };
   const rawCr = { cardinal: 0, fixed: 0, mutable: 0 };
@@ -412,7 +411,6 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
   addSignPoints(Math.floor(normDeg(ascLon) / 30), 1.5);
   addSignPoints(Math.floor(normDeg(mcLon) / 30), 1.0);
 
-  // Округление до целых с сохранением точной суммы = 17
   function roundKeepSum17(obj) {
     const keys = Object.keys(obj);
     const floors = {};
