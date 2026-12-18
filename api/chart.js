@@ -44,7 +44,7 @@ const ASTRO_ONLINE_WEIGHTS = {
   "Уран": 1,
   "Нептун": 1,
   "Плутон": 1,
-  "Раху": 0.5,
+  "Северный узел": 0.5,
   "Лилит": 0.5
 };
 
@@ -263,8 +263,8 @@ function calcPlanetsMeeus(jd) {
     { name: "Плутон", lon: pluLon, core: true },
     { name: "Лилит", lon: lilithLon, core: false },
     { name: "Селена", lon: selenaLon, core: false },
-    { name: "Раху", lon: rahuLon, core: false },
-    { name: "Кету", lon: ketuLon, core: false },
+    { name: "Северный узел", lon: rahuLon, core: false },
+    { name: "Южный узел", lon: ketuLon, core: false },
     { name: "Хирон", lon: chironLon, core: false }
   ];
 }
@@ -354,8 +354,8 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
   const aspects = [];
   for (let i = 0; i < planets.length; i++) {
     for (let j = i + 1; j < planets.length; j++) {
-      if ((planets[i].name === "Раху" && planets[j].name === "Кету") ||
-          (planets[i].name === "Кету" && planets[j].name === "Раху")) continue;
+      if ((planets[i].name === "Северный узел" && planets[j].name === "Южный узел") ||
+          (planets[i].name === "Южный узел" && planets[j].name === "Северный узел")) continue;
 
       let diff = Math.abs(planets[i].longitude - planets[j].longitude);
       if (diff > 180) diff = 360 - diff;
@@ -455,3 +455,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
