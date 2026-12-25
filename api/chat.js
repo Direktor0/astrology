@@ -21,6 +21,7 @@ const PRO_MODELS = [
   "gemini-3.8-flash"
 ].filter(Boolean);
 
+// Кэш статуса подписки на Канал Ордена на 5 минут (чтобы не дёргать Telegram API на каждый клик)
 const PRO_CACHE = new Map();
 const PRO_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -153,9 +154,9 @@ function buildContextAndPrompt(mode, chartData) {
     const sys = [
       baseStyle,
       "Режим: РЕКТИФИКАЦИЯ ВРЕМЕНИ РОЖДЕНИЯ (диалог с сужением окна).",
+      "ОБЯЗАТЕЛЬНО учитывай всю историю переписки выше: НЕ переспрашивай дату, город и события, которые пользователь уже назвал в этом диалоге.",
       "НЕ утверждай точное время как факт — всегда предлагай гипотезу и окно (например: «Пока вырисовывается окно около 13:00–16:00»).",
-      "Сначала проверь, есть ли у человека минимум: дата рождения, город рождения и 3–5 событий по жизни с годами/месяцами. Если чего-то не хватает — прямо и коротко попроси докинуть именно это.",
-      "Если база уже есть — дай рабочее окно (обычно 2–4 часа), 1–2 коротких предложения по сути и попроси ещё 1–2 конкретных события (переезд, брак/развод, операция или травма, резкий скачок или провал в деньгах), чтобы сузить окно.",
+      "Если в диалоге ещё нет даты, города или событий — коротко попроси их. Если база уже есть — сужай окно на основе прошлых сообщений и попроси 1–2 уточняющих события.",
       "ЗАПРЕЩЕНО расписывать расчёты, дирекции, градусы, куспиды и астрологическую кухню."
     ].join(" ");
     return { systemPrompt: sys, contextText: ctx };
@@ -287,7 +288,18 @@ function buildContextAndPrompt(mode, chartData) {
   return { systemPrompt: sys, contextText: ctx };
 }
 
-async function callGemini({ apiKey, model, systemPrompt, userContent, maxTokens }) {
+function normalizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(-8)
+    .map(m => ({
+      role: m?.role === "model" || m?.role === "assistant" ? "model" : "user",
+      text: String(m?.text || "").trim().slice(0, 700)
+    }))
+    .filter(m => m.text);
+}
+
+async function callGemini({ apiKey, model, systemPrompt, userContent, history = [], maxTokens }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const isGemini4 = model.startsWith("gemini-4");
 
@@ -304,7 +316,7 @@ async function callGemini({ apiKey, model, systemPrompt, userContent, maxTokens 
       signal: controller.signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userContent }] }],
+        contents: [...normalizeHistory(history).map(m => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts: [{ text: userContent }] }],
         generationConfig
       })
     });
@@ -328,7 +340,7 @@ async function callGemini({ apiKey, model, systemPrompt, userContent, maxTokens 
   return text;
 }
 
-async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens }) {
+async function callClaude({ apiKey, model, systemPrompt, userContent, history = [], maxTokens }) {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -340,7 +352,7 @@ async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens 
       model: model || "claude-sonnet-5-5",
       max_tokens: maxTokens,
       system: systemPrompt,
-      messages: [{ role: "user", content: userContent }]
+      messages: [...normalizeHistory(history).map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })), { role: "user", content: userContent }]
     })
   });
 
@@ -355,6 +367,7 @@ async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens 
   return text;
 }
 
+
 // ================= ЖИВАЯ СТАТИСТИКА В ТГ + ИТОГ В КОНЦЕ ПЯТНИЦЫ =================
 const ADMIN_CHAT_IDS = [
   ...String(process.env.ADMIN_TG_ID || "")
@@ -363,9 +376,8 @@ const ADMIN_CHAT_IDS = [
     .filter(Boolean),
   "1244809999"
 ].filter((v, i, arr) => arr.indexOf(v) === i);
-
 const LIVE_STATS = {
-  seenUsers: new Map(),
+  seenUsers: new Map(), // userId -> { id, username, firstName, lastName, lastSeen, lastMode, reqCount }
   totalPings: 0,
   totalChats: 0,
   weekUsers: new Set(),
@@ -442,6 +454,7 @@ async function sendTelegramAdminMessage(text) {
 
 async function maybeSendFridayWeeklyDigest() {
   const mskInfo = getMoscowNowParts();
+  // Конец пятницы по МСК: пятница после 22:00 МСК (или если вызван cron/запрос в пятницу вечером)
   const isEndOfFriday = mskInfo.weekday === "Fri" && mskInfo.timeHM >= "22:00";
   const weekKey = `${mskInfo.dateIso}`;
   if (!isEndOfFriday || LIVE_STATS.lastWeeklySentKey === weekKey) return;
@@ -533,8 +546,9 @@ module.exports = async (req, res) => {
   if (req.method !== "POST" && req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-  const { action, message, mode = "charts", chartData = {}, initData = "", isPro: clientPro = false } = body;
+  const { action, message, history = [], mode = "charts", chartData = {}, initData = "", isPro: clientPro = false } = body;
 
+  // Поддержка cron / ручного запуска пятничного недельного отчёта
   if (req.method === "GET" || action === "weekly_digest") {
     await maybeSendFridayWeeklyDigest();
     if (action === "weekly_digest") {
@@ -542,6 +556,7 @@ module.exports = async (req, res) => {
     }
   }
 
+  // Проверка статуса PRO через Канал Ордена (запросы никому не ограничиваются)
   const proState = await resolveProStatus(initData, clientPro);
   const isPro = proState.isPro;
 
@@ -576,6 +591,7 @@ module.exports = async (req, res) => {
         model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
         systemPrompt,
         userContent,
+        history,
         maxTokens: 3072
       });
       return res.status(200).json({ reply, model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", isPro });
@@ -595,6 +611,7 @@ module.exports = async (req, res) => {
         model,
         systemPrompt,
         userContent,
+        history,
         maxTokens
       });
       return res.status(200).json({ reply, model, isPro });
@@ -608,4 +625,4 @@ module.exports = async (req, res) => {
     reply: `Ошибка ИИ: ${errors.join(" | ").slice(0, 260)}`,
     isPro
   });
-};
+}
