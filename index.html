@@ -4978,8 +4978,8 @@
       title.textContent = "Oracul";
       sub.textContent = ch ? `Текущее · ${ch.input.date.split("-").reverse().join(".")}` : "Загрузка...";
     } else if (state.mode === "rectify") {
-      payloadChart = {};
-      ctxText = "Ректификация (время рождения)";
+      title.textContent = "Время рождения";
+      sub.textContent = "Ректификация по событиям";
     } else if (state.mode === "synastry") {
       title.textContent = "Синастрия";
       const a = state.charts.find(x => x.id === state.syn1) || ch;
@@ -5011,10 +5011,7 @@
       btn.className = "chip";
       btn.textContent = txt;
       btn.onclick = () => {
-        if (state.mode === "rectify") {
-      payloadChart = {};
-      ctxText = "Ректификация (время рождения)";
-    } else if (state.mode === "synastry") {
+        if (state.mode === "synastry") {
           const item = (SYN_QUESTIONS_BY_TYPE[state.synType] || SYN_QUESTIONS_BY_TYPE.romance)[idx];
           sendChat(item ? item.q : txt);
         } else {
@@ -5030,6 +5027,7 @@
   function addUserBubble(txt) {
     const d = document.createElement("div");
     d.className = "msg-user";
+    d.dataset.role = "user";
     d.textContent = txt;
     feed.appendChild(d);
     feed.scrollTop = feed.scrollHeight;
@@ -5063,6 +5061,7 @@
   function addAiBubble(txt, ctx) {
     const r = document.createElement("div");
     r.className = "msg-ai-row";
+    r.dataset.role = "model";
     r.innerHTML = `
       <div class="msg-avatar"><img src="/free-icon-wizard-2332801.png" alt="Oracul" /></div>
       <div class="msg-ai">
@@ -5142,12 +5141,24 @@
       ctxText = `Транзиты (${tabNames[state.trSubTab] || "Прогноз"}) · ${trCh ? trCh.name : ""}`;
     }
 
+    const historyNodes = [...feed.querySelectorAll("[data-role]")].slice(-9, -1);
+    const history = historyNodes
+      .map(el => {
+        const role = el.dataset.role === "model" ? "model" : "user";
+        const raw = role === "model"
+          ? (el.querySelector(".msg-body")?.textContent || "")
+          : (el.textContent || "");
+        return { role, text: raw.trim().slice(0, 700) };
+      })
+      .filter(m => m.text);
+
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
+          history,
           mode: state.mode,
           chartData: payloadChart,
           initData: tg?.initData || ""
