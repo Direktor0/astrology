@@ -21,7 +21,6 @@ const PRO_MODELS = [
   "gemini-3.8-flash"
 ].filter(Boolean);
 
-// Кэш статуса подписки на Канал Ордена на 5 минут (чтобы не дёргать Telegram API на каждый клик)
 const PRO_CACHE = new Map();
 const PRO_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -148,14 +147,16 @@ function buildContextAndPrompt(mode, chartData) {
     "ФОРМАТ: обязательно оставляй пустую строку между абзацами, чтобы текст легко читался с телефона. Пиши короткими абзацами (2–4 предложения), без таблиц, без ### заголовков и без лишних звёздочек."
   ].join(" ");
 
-  // 0. РЕКТИФИКАЦИЯ (ОПРЕДЕЛЕНИЕ ПРИМЕРНОГО ВРЕМЕНИ РОЖДЕНИЯ)
+  // 0. РЕКТИФИКАЦИЯ (ИТЕРАТИВНОЕ СУЖЕНИЕ ОКНА ВРЕМЕНИ РОЖДЕНИЯ)
   if (mode === "rectify") {
-    const ctx = "Режим ректификации: клиент не знает точное время рождения и описывает дату/город рождения и главные события жизни (кризисы, переезды, операции, брак/развод, карьерные взлёты и падения).";
+    const ctx = "Режим ректификации: клиент не знает точное время рождения и присылает дату, город и события жизни.";
     const sys = [
       baseStyle,
-      "Режим: РЕКТИФИКАЦИЯ ВРЕМЕНИ РОЖДЕНИЯ.",
-      "Твоя задача — по дате рождения, городу и перечисленным событиям (кризисы, переезды, травмы, брак, карьера) прикинуть примерное время рождения (конкретный час или узкое окно 1–2 часа, например: «примерно 14:30» или «около 14:00–15:30»).",
-      "ВАЖНО: НЕ расписывай свои расчёты, дирекции, градусы и астрологическую кухню. Просто дай примерное время рождения в первой строке и максимум 2–3 коротких предложения по сути, почему события ложатся именно туда (если данных совсем мало — коротко скажи, каких 1–2 событий не хватает)."
+      "Режим: РЕКТИФИКАЦИЯ ВРЕМЕНИ РОЖДЕНИЯ (диалог с сужением окна).",
+      "НЕ утверждай точное время как факт — всегда предлагай гипотезу и окно (например: «Пока вырисовывается окно около 13:00–16:00»).",
+      "Сначала проверь, есть ли у человека минимум: дата рождения, город рождения и 3–5 событий по жизни с годами/месяцами. Если чего-то не хватает — прямо и коротко попроси докинуть именно это.",
+      "Если база уже есть — дай рабочее окно (обычно 2–4 часа), 1–2 коротких предложения по сути и попроси ещё 1–2 конкретных события (переезд, брак/развод, операция или травма, резкий скачок или провал в деньгах), чтобы сузить окно.",
+      "ЗАПРЕЩЕНО расписывать расчёты, дирекции, градусы, куспиды и астрологическую кухню."
     ].join(" ");
     return { systemPrompt: sys, contextText: ctx };
   }
@@ -354,7 +355,6 @@ async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens 
   return text;
 }
 
-
 // ================= ЖИВАЯ СТАТИСТИКА В ТГ + ИТОГ В КОНЦЕ ПЯТНИЦЫ =================
 const ADMIN_CHAT_IDS = [
   ...String(process.env.ADMIN_TG_ID || "")
@@ -363,8 +363,9 @@ const ADMIN_CHAT_IDS = [
     .filter(Boolean),
   "1244809999"
 ].filter((v, i, arr) => arr.indexOf(v) === i);
+
 const LIVE_STATS = {
-  seenUsers: new Map(), // userId -> { id, username, firstName, lastName, lastSeen, lastMode, reqCount }
+  seenUsers: new Map(),
   totalPings: 0,
   totalChats: 0,
   weekUsers: new Set(),
@@ -441,7 +442,6 @@ async function sendTelegramAdminMessage(text) {
 
 async function maybeSendFridayWeeklyDigest() {
   const mskInfo = getMoscowNowParts();
-  // Конец пятницы по МСК: пятница после 22:00 МСК (или если вызван cron/запрос в пятницу вечером)
   const isEndOfFriday = mskInfo.weekday === "Fri" && mskInfo.timeHM >= "22:00";
   const weekKey = `${mskInfo.dateIso}`;
   if (!isEndOfFriday || LIVE_STATS.lastWeeklySentKey === weekKey) return;
@@ -535,7 +535,6 @@ module.exports = async (req, res) => {
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const { action, message, mode = "charts", chartData = {}, initData = "", isPro: clientPro = false } = body;
 
-  // Поддержка cron / ручного запуска пятничного недельного отчёта
   if (req.method === "GET" || action === "weekly_digest") {
     await maybeSendFridayWeeklyDigest();
     if (action === "weekly_digest") {
@@ -543,7 +542,6 @@ module.exports = async (req, res) => {
     }
   }
 
-  // Проверка статуса PRO через Канал Ордена (запросы никому не ограничиваются)
   const proState = await resolveProStatus(initData, clientPro);
   const isPro = proState.isPro;
 
@@ -610,6 +608,4 @@ module.exports = async (req, res) => {
     reply: `Ошибка ИИ: ${errors.join(" | ").slice(0, 260)}`,
     isPro
   });
-}
-
-
+};
