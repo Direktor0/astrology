@@ -7,7 +7,7 @@ export default async function handler(req, res) {
 
   const kvCmd = async (cmd) => {
     if (!kvUrl || !kvToken) return null;
-    const r = await fetch(`${kvUrl}`, {
+    const r = await fetch(kvUrl, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${kvToken}`,
@@ -27,6 +27,15 @@ export default async function handler(req, res) {
     });
   };
 
+  const parseSub = (raw) => {
+    if (!raw?.result) return {};
+    try {
+      return typeof raw.result === "string" ? JSON.parse(raw.result) : raw.result;
+    } catch {
+      return {};
+    }
+  };
+
   const update = req.body || {};
 
   if (update.callback_query) {
@@ -36,11 +45,12 @@ export default async function handler(req, res) {
     const key = `sub:${chatId}`;
 
     if (data === "sub_off") {
-      const raw = await kvCmd(["GET", key]);
-      const cur = raw?.result ? JSON.parse(raw.result) : { chatId };
+      const cur = parseSub(await kvCmd(["GET", key]));
+      cur.chatId = chatId;
       cur.enabled = false;
       cur.updatedAt = Date.now();
       await kvCmd(["SET", key, JSON.stringify(cur)]);
+      await kvCmd(["SREM", "subs:active", String(chatId)]);
       await tgCall("answerCallbackQuery", { callback_query_id: cq.id, text: "Рассылка отключена" });
       await tgCall("sendMessage", {
         chat_id: chatId,
@@ -50,8 +60,9 @@ export default async function handler(req, res) {
         }
       });
     } else if (data === "sub_on") {
-      const raw = await kvCmd(["GET", key]);
-      const cur = raw?.result ? JSON.parse(raw.result) : { chatId, tzOffset: 180 };
+      const cur = parseSub(await kvCmd(["GET", key]));
+      cur.chatId = chatId;
+      cur.tzOffset = typeof cur.tzOffset === "number" ? cur.tzOffset : 180;
       cur.enabled = true;
       cur.updatedAt = Date.now();
       await kvCmd(["SET", key, JSON.stringify(cur)]);
@@ -70,12 +81,11 @@ export default async function handler(req, res) {
 
   if (text.startsWith("/start")) {
     const key = `sub:${chatId}`;
-    const raw = await kvCmd(["GET", key]);
-    const prev = raw?.result ? JSON.parse(raw.result) : {};
+    const prev = parseSub(await kvCmd(["GET", key]));
     const record = {
       chatId,
       enabled: prev.enabled ?? true,
-      tzOffset: prev.tzOffset ?? 180,
+      tzOffset: typeof prev.tzOffset === "number" ? prev.tzOffset : 180,
       snapshot: prev.snapshot || null,
       updatedAt: Date.now()
     };
