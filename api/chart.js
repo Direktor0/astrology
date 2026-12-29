@@ -281,15 +281,40 @@ function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
   const mc = normDeg(Math.atan2(Math.sin(ramc), Math.cos(ramc) * cosEps) * DEG);
   const asc = normDeg(Math.atan2(Math.cos(ramc), -Math.sin(ramc) * cosEps - tanLat * sinEps) * DEG);
 
+  function eclLonFromRa(raRad) {
+    return normDeg(Math.atan2(Math.sin(raRad), Math.cos(raRad) * cosEps) * DEG);
+  }
+
   function placidusCusp(offsetHours, factor) {
-    let ra = ramc + offsetHours * (Math.PI / 6);
-    for (let i = 0; i < 12; i++) {
-      const sinDecl = sinEps * Math.sin(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps));
-      const tanDecl = sinDecl / Math.sqrt(Math.max(1e-9, 1 - sinDecl * sinDecl));
-      const arg = Math.max(-0.9999, Math.min(0.9999, -tanLat * tanDecl));
-      ra = ramc + offsetHours * (Math.PI / 6) + factor * Math.asin(arg);
+    const baseRa = ramc + offsetHours * (Math.PI / 6);
+    let ra = baseRa;
+    let valid = true;
+    for (let i = 0; i < 16; i++) {
+      const sinDecl = sinEps * Math.sin(ra);
+      const cosDecl = Math.sqrt(Math.max(1e-9, 1 - sinDecl * sinDecl));
+      const tanDecl = sinDecl / cosDecl;
+      const arg = -tanLat * tanDecl;
+      if (Math.abs(arg) >= 0.9995) {
+        valid = false;
+        break;
+      }
+      const nextRa = baseRa + factor * Math.asin(arg);
+      if (Math.abs(nextRa - ra) < 1e-9) {
+        ra = nextRa;
+        break;
+      }
+      ra = nextRa;
     }
-    return normDeg(Math.atan2(Math.sin(ra), Math.cos(ra) * cosEps) * DEG);
+    if (!valid) {
+      // Fallback to Porphyry-like interpolation between cardinal axes on high latitudes
+      const spanFwd = normDeg(mc - asc);
+      const spanBack = normDeg(normDeg(asc + 180) - mc);
+      if (offsetHours === 1) return normDeg(mc + spanBack / 3);
+      if (offsetHours === 2) return normDeg(mc + (2 * spanBack) / 3);
+      if (offsetHours === 4) return normDeg(asc + spanFwd / 3);
+      if (offsetHours === 5) return normDeg(asc + (2 * spanFwd) / 3);
+    }
+    return eclLonFromRa(ra);
   }
 
   const c11 = placidusCusp(1, 1 / 3);
@@ -297,24 +322,40 @@ function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
   const c2  = placidusCusp(4, -2 / 3);
   const c3  = placidusCusp(5, -1 / 3);
 
-  return [
+  const rawCusps = [
     asc, c2, c3,
     normDeg(mc + 180), normDeg(c11 + 180), normDeg(c12 + 180),
     normDeg(asc + 180), normDeg(c2 + 180), normDeg(c3 + 180),
     mc, c11, c12
   ];
+
+  // Enforce monotonic counter-clockwise ordering around the zodiac
+  const ordered = [rawCusps[0]];
+  let prev = rawCusps[0];
+  for (let i = 1; i < 12; i++) {
+    let cur = rawCusps[i];
+    while (cur <= prev) cur += 360;
+    if (cur - prev > 120) {
+      cur = prev + 30;
+    }
+    ordered.push(cur);
+    prev = cur;
+  }
+  const totalSpan = ordered[11] - ordered[0];
+  if (totalSpan > 350 || totalSpan < 300) {
+    return Array.from({ length: 12 }, (_, i) => normDeg(asc + i * 30));
+  }
+  return ordered.map(normDeg);
 }
 
 function findHouse(lon, cusps) {
   const x = normDeg(lon);
   for (let i = 0; i < 12; i++) {
-    const start = cusps[i];
-    const end = cusps[(i + 1) % 12];
-    if (start <= end) {
-      if (x >= start && x < end) return i + 1;
-    } else {
-      if (x >= start || x < end) return i + 1;
-    }
+    const start = normDeg(cusps[i]);
+    const end = normDeg(cusps[(i + 1) % 12]);
+    const span = normDeg(end - start);
+    const offset = normDeg(x - start);
+    if (offset < span || span === 0) return i + 1;
   }
   return 1;
 }
@@ -455,5 +496,3 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
-
-
