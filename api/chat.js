@@ -528,7 +528,7 @@ async function recordUserEvent(eventType, initData, mode, messagePreview = "") {
 function getKvConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+  return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
 }
 
 function normalizeHistory(raw) {
@@ -577,6 +577,8 @@ async function syncDigestSubscriber({ initData, digestOptIn, chartData, history,
 
 
 function buildResponseMeta(mode, chartData, replyText) {
+  const txt = String(replyText || "");
+
   const branchChips =
     mode === "tarot"
       ? ["Разобрать тень", "Что делать в деньгах", "Контрсценарий"]
@@ -595,25 +597,105 @@ function buildResponseMeta(mode, chartData, replyText) {
       { label: "Основной", value: p.total?.label || "—", tone: "good" },
       { label: "По дню", value: p.day?.label || "—" }
     ];
-    visual = { type: "arcana_pair", mainArc: p.total?.label || "—", dayArc: p.day?.label || "—" };
-  } else if (mode === "transits" && chartData?.transitMode === "fate") {
+    visual = {
+      type: "arcana_pair",
+      mainArc: p.total?.label || "—",
+      dayArc: p.day?.label || "—"
+    };
+    return { kpis, visual, branchChips };
+  }
+
+  if (mode === "transits" && chartData?.transitMode === "fate") {
     const topRisk = chartData?.transitData?.fate?.topRiskWindows?.[0];
-    const score = Number(topRisk?.score ?? 6.5);
+    const score = Number(topRisk?.score ?? 6.8);
     kpis = [
       { label: "8-й дом", value: chartData?.transitData?.fate?.h8Sign || "—", tone: "danger" },
       { label: "Пик риска", value: topRisk ? `${topRisk.year} г.` : "—", tone: "danger" }
     ];
-    visual = { type: "risk_meter", title: "Нагрузка по 8-му дому", score };
-  } else if (mode === "synastry" && chartData?.synastryMath) {
+    visual = {
+      type: "risk_meter",
+      title: "Нагрузка по 8-му дому",
+      score
+    };
+    return { kpis, visual, branchChips };
+  }
+
+  if (mode === "transits") {
+    const hits = chartData?.transitData?.shortHits || chartData?.transitData?.longHits || [];
+    const tenseCount = hits.filter(h => h.nature === "tense").length;
+    const harmCount = hits.filter(h => h.nature === "harm" || h.nature === "fusion").length;
+    const peaks = (hits.length ? hits.slice(0, 6) : [
+      { nature: "harm" }, { nature: "fusion" }, { nature: "tense" },
+      { nature: "harm" }, { nature: "tense" }, { nature: "harm" }
+    ]).map(h => (h.nature === "tense" ? 8.5 : h.nature === "fusion" ? 6.5 : 4.2));
+
+    kpis = [
+      { label: "Окна роста", value: String(harmCount), tone: "good" },
+      { label: "Напряжение", value: String(tenseCount), tone: tenseCount ? "danger" : "good" }
+    ];
+    visual = {
+      type: "transit_pulse",
+      title: chartData?.transitMode === "long" ? "Волна года" : "Волна недель",
+      peaks
+    };
+    return { kpis, visual, branchChips };
+  }
+
+  if (mode === "synastry" && chartData?.synastryMath) {
     const s = chartData.synastryMath;
+    const firstAsp = s.aspects?.[0];
+    const angleMap = { conj: 0, sext: 60, sq: 90, trine: 120, opp: 180 };
+    const angle = firstAsp ? (angleMap[firstAsp.code] ?? 90) : 60;
     kpis = [
       { label: "Гармония", value: String(s.harmCount ?? 0), tone: "good" },
       { label: "Конфликт", value: String(s.tenseCount ?? 0), tone: "danger" }
     ];
-    visual = { type: "aspect_arc", title: "Динамика пары", angle: 90, p1: s.person1Name || "А", p2: s.person2Name || "Б" };
-  } else if (/высок|крити|риск|квадрат|оппозиц/i.test(replyText || "")) {
-    kpis = [{ label: "Фокус", value: "Напряжение", tone: "danger" }];
-    visual = { type: "aspect_arc", title: "Угол напряжения", angle: 90, p1: "Транзит", p2: "Натал" };
+    visual = {
+      type: "aspect_arc",
+      title: firstAsp ? `${firstAsp.p1} · ${firstAsp.aspect} · ${firstAsp.p2}` : "Динамика пары",
+      angle,
+      p1: s.person1Name || "А",
+      p2: s.person2Name || "Б"
+    };
+    return { kpis, visual, branchChips };
+  }
+
+  if (/дом|куспид|деньг|карьер|статус/i.test(txt)) {
+    const bars = [
+      { label: "1д", val: 7 },
+      { label: "2д", val: 9 },
+      { label: "8д", val: 6 },
+      { label: "10д", val: 8 }
+    ];
+    kpis = [{ label: "Фокус", value: "Дома и ресурс" }];
+    visual = { type: "house_bars", title: "Плотность ключевых домов", bars };
+    return { kpis, visual, branchChips };
+  }
+
+  if (/квадрат|оппозиц|крити|риск|слив/i.test(txt)) {
+    const angle = /оппозиц/i.test(txt) ? 180 : /трин/i.test(txt) ? 120 : /секстил/i.test(txt) ? 60 : 90;
+    kpis = [{ label: "Угол", value: `${angle}°`, tone: angle === 90 || angle === 180 ? "danger" : "good" }];
+    visual = { type: "aspect_arc", title: "Угол аспекта", angle, p1: "Точка А", p2: "Точка Б" };
+    return { kpis, visual, branchChips };
+  }
+
+  const hash = [...txt].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997, 7);
+  const pick = hash % 3;
+  if (pick === 0) {
+    visual = { type: "transit_pulse", title: "Профиль нагрузки", peaks: [4, 7, 5, 8, 6, 7] };
+  } else if (pick === 1) {
+    visual = {
+      type: "house_bars",
+      title: "Баланс сфер",
+      bars: [
+        { label: "Я", val: 8 },
+        { label: "Кэш", val: 6 },
+        { label: "Связи", val: 7 },
+        { label: "Тень", val: 5 }
+      ]
+    };
+  } else {
+    visual = { type: "risk_meter", title: "Индекс давления", score: 4.5 + (hash % 40) / 10 };
   }
 
   return { kpis, visual, branchChips };
