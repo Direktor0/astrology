@@ -21,6 +21,7 @@ const PRO_MODELS = [
   "gemini-3.8-flash"
 ].filter(Boolean);
 
+// Кэш статуса подписки на Канал Ордена на 5 минут (чтобы не дёргать Telegram API на каждый клик)
 const PRO_CACHE = new Map();
 const PRO_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -144,19 +145,17 @@ function buildContextAndPrompt(mode, chartData) {
     "Твоя главная задача — понятно объяснить человеку, КАК именно это работает в его реальной жизни.",
     "Подстраивай глубину под вопрос: если вопрос простой — отвечай коротко и тезисно; если нужно объяснить механизм — разбирай глубоко и приводи 1–2 конкретных жизненных примера.",
     "Опирайся СТРОГО на переданные расчётные данные. Не выдумывай планеты, аспекты и даты, которых нет в данных.",
-    "ФОРМАТ: обязательно оставляй пустую строку между абзацами, чтобы текст легко читался с телефона. Пиши короткими абзацами (2–4 предложения), без таблиц, без ### заголовков и без лишних звёздочек."
+    "ФОРМАТ: обязательно оставляй пустую строку между абзацами, чтобы текст легко читался с телефона. Пиши короткими абзацами (2–4 предложения), допускаются короткие markdown-таблицы для сравнений и один свернутый блок <details><summary>Логика, контрсценарий и что проверить</summary>...</details> в конце при глубоком разборе."
   ].join(" ");
 
-  // 0. РЕКТИФИКАЦИЯ (ИТЕРАТИВНОЕ СУЖЕНИЕ ОКНА ВРЕМЕНИ РОЖДЕНИЯ)
+  // 0. РЕКТИФИКАЦИЯ (ОПРЕДЕЛЕНИЕ ПРИМЕРНОГО ВРЕМЕНИ РОЖДЕНИЯ)
   if (mode === "rectify") {
-    const ctx = "Режим ректификации: клиент не знает точное время рождения и присылает дату, город и события жизни.";
+    const ctx = "Режим ректификации: клиент не знает точное время рождения и описывает дату/город рождения и главные события жизни (кризисы, переезды, операции, брак/развод, карьерные взлёты и падения).";
     const sys = [
       baseStyle,
-      "Режим: РЕКТИФИКАЦИЯ ВРЕМЕНИ РОЖДЕНИЯ (диалог с сужением окна).",
-      "НЕ утверждай точное время как факт — всегда предлагай гипотезу и окно (например: «Пока вырисовывается окно около 13:00–16:00»).",
-      "Сначала проверь, есть ли у человека минимум: дата рождения, город рождения и 3–5 событий по жизни с годами/месяцами. Если чего-то не хватает — прямо и коротко попроси докинуть именно это.",
-      "Если база уже есть — дай рабочее окно (обычно 2–4 часа), 1–2 коротких предложения по сути и попроси ещё 1–2 конкретных события (переезд, брак/развод, операция или травма, резкий скачок или провал в деньгах), чтобы сузить окно.",
-      "ЗАПРЕЩЕНО расписывать расчёты, дирекции, градусы, куспиды и астрологическую кухню."
+      "Режим: РЕКТИФИКАЦИЯ ВРЕМЕНИ РОЖДЕНИЯ.",
+      "Твоя задача — по дате рождения, городу и перечисленным событиям (кризисы, переезды, травмы, брак, карьера) прикинуть примерное время рождения (конкретный час или узкое окно 1–2 часа, например: «примерно 14:30» или «около 14:00–15:30»).",
+      "ВАЖНО: НЕ расписывай свои расчёты, дирекции, градусы и астрологическую кухню. Просто дай примерное время рождения в первой строке и максимум 2–3 коротких предложения по сути, почему события ложатся именно туда (если данных совсем мало — коротко скажи, каких 1–2 событий не хватает)."
     ].join(" ");
     return { systemPrompt: sys, contextText: ctx };
   }
@@ -355,6 +354,7 @@ async function callClaude({ apiKey, model, systemPrompt, userContent, maxTokens 
   return text;
 }
 
+
 // ================= ЖИВАЯ СТАТИСТИКА В ТГ + ИТОГ В КОНЦЕ ПЯТНИЦЫ =================
 const ADMIN_CHAT_IDS = [
   ...String(process.env.ADMIN_TG_ID || "")
@@ -363,9 +363,8 @@ const ADMIN_CHAT_IDS = [
     .filter(Boolean),
   "1244809999"
 ].filter((v, i, arr) => arr.indexOf(v) === i);
-
 const LIVE_STATS = {
-  seenUsers: new Map(),
+  seenUsers: new Map(), // userId -> { id, username, firstName, lastName, lastSeen, lastMode, reqCount }
   totalPings: 0,
   totalChats: 0,
   weekUsers: new Set(),
@@ -442,6 +441,7 @@ async function sendTelegramAdminMessage(text) {
 
 async function maybeSendFridayWeeklyDigest() {
   const mskInfo = getMoscowNowParts();
+  // Конец пятницы по МСК: пятница после 22:00 МСК (или если вызван cron/запрос в пятницу вечером)
   const isEndOfFriday = mskInfo.weekday === "Fri" && mskInfo.timeHM >= "22:00";
   const weekKey = `${mskInfo.dateIso}`;
   if (!isEndOfFriday || LIVE_STATS.lastWeeklySentKey === weekKey) return;
@@ -524,6 +524,101 @@ async function recordUserEvent(eventType, initData, mode, messagePreview = "") {
   await maybeSendFridayWeeklyDigest();
 }
 
+
+function getKvConfig() {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+}
+
+function normalizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(-8)
+    .map(m => ({
+      role: m?.role === "model" || m?.role === "assistant" ? "model" : "user",
+      text: String(m?.text || "").trim().slice(0, 700)
+    }))
+    .filter(m => m.text);
+}
+
+async function syncDigestSubscriber({ initData, digestOptIn, chartData, history, tzOffset }) {
+  const kv = getKvConfig();
+  if (!kv) return;
+  const tgUser = extractUserInfo(initData);
+  if (!tgUser?.id) return;
+  const uid = String(tgUser.id);
+  try {
+    const r = await fetch(`${kv.url}/get/${encodeURIComponent("oracul_digest_subscribers")}`, {
+      headers: { Authorization: `Bearer ${kv.token}` }
+    });
+    const raw = await r.json().catch(() => ({}));
+    const subs = raw?.result ? (typeof raw.result === "string" ? JSON.parse(raw.result) : raw.result) : {};
+    const prev = subs[uid] || { chatId: uid, optedIn: false, tzOffset: 3 };
+    prev.chatId = uid;
+    if (typeof digestOptIn === "boolean") prev.optedIn = digestOptIn;
+    if (typeof tzOffset === "number" && !Number.isNaN(tzOffset)) prev.tzOffset = tzOffset;
+    if (chartData && Array.isArray(chartData.planets)) {
+      prev.chart = {
+        name: chartData.name,
+        input: chartData.input,
+        ascendant: chartData.ascendant
+      };
+    }
+    if (Array.isArray(history) && history.length) prev.history = normalizeHistory(history);
+    subs[uid] = prev;
+    await fetch(`${kv.url}/set/${encodeURIComponent("oracul_digest_subscribers")}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${kv.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(subs)
+    });
+  } catch (e) {}
+}
+
+
+function buildResponseMeta(mode, chartData, replyText) {
+  const branchChips =
+    mode === "tarot"
+      ? ["Разобрать тень", "Что делать в деньгах", "Контрсценарий"]
+      : mode === "transits"
+      ? ["Что делать в деньгах", "Главный риск окна", "Контрсценарий"]
+      : mode === "synastry"
+      ? ["Точка конфликта", "Деньги и быт", "Контрсценарий"]
+      : ["Разобрать тень", "Что делать в деньгах", "Главный рычаг"];
+
+  let kpis = [];
+  let visual = null;
+
+  if (mode === "tarot" && chartData?.arcanaProfile) {
+    const p = chartData.arcanaProfile;
+    kpis = [
+      { label: "Основной", value: p.total?.label || "—", tone: "good" },
+      { label: "По дню", value: p.day?.label || "—" }
+    ];
+    visual = { type: "arcana_pair", mainArc: p.total?.label || "—", dayArc: p.day?.label || "—" };
+  } else if (mode === "transits" && chartData?.transitMode === "fate") {
+    const topRisk = chartData?.transitData?.fate?.topRiskWindows?.[0];
+    const score = Number(topRisk?.score ?? 6.5);
+    kpis = [
+      { label: "8-й дом", value: chartData?.transitData?.fate?.h8Sign || "—", tone: "danger" },
+      { label: "Пик риска", value: topRisk ? `${topRisk.year} г.` : "—", tone: "danger" }
+    ];
+    visual = { type: "risk_meter", title: "Нагрузка по 8-му дому", score };
+  } else if (mode === "synastry" && chartData?.synastryMath) {
+    const s = chartData.synastryMath;
+    kpis = [
+      { label: "Гармония", value: String(s.harmCount ?? 0), tone: "good" },
+      { label: "Конфликт", value: String(s.tenseCount ?? 0), tone: "danger" }
+    ];
+    visual = { type: "aspect_arc", title: "Динамика пары", angle: 90, p1: s.person1Name || "А", p2: s.person2Name || "Б" };
+  } else if (/высок|крити|риск|квадрат|оппозиц/i.test(replyText || "")) {
+    kpis = [{ label: "Фокус", value: "Напряжение", tone: "danger" }];
+    visual = { type: "aspect_arc", title: "Угол напряжения", angle: 90, p1: "Транзит", p2: "Натал" };
+  }
+
+  return { kpis, visual, branchChips };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -533,8 +628,9 @@ module.exports = async (req, res) => {
   if (req.method !== "POST" && req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-  const { action, message, mode = "charts", chartData = {}, initData = "", isPro: clientPro = false } = body;
+  const { action, message, mode = "charts", chartData = {}, initData = "", isPro: clientPro = false, digestOptIn, tzOffset } = body;
 
+  // Поддержка cron / ручного запуска пятничного недельного отчёта
   if (req.method === "GET" || action === "weekly_digest") {
     await maybeSendFridayWeeklyDigest();
     if (action === "weekly_digest") {
@@ -542,8 +638,13 @@ module.exports = async (req, res) => {
     }
   }
 
+  // Проверка статуса PRO через Канал Ордена (запросы никому не ограничиваются)
   const proState = await resolveProStatus(initData, clientPro);
   const isPro = proState.isPro;
+
+  if (typeof digestOptIn === "boolean" || (chartData && Array.isArray(chartData.planets))) {
+    await syncDigestSubscriber({ initData, digestOptIn, chartData, history: [], tzOffset });
+  }
 
   if (action === "ping") {
     await recordUserEvent("ping", initData, mode, "");
@@ -578,7 +679,7 @@ module.exports = async (req, res) => {
         userContent,
         maxTokens: 3072
       });
-      return res.status(200).json({ reply, model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", isPro });
+      const meta = buildResponseMeta(mode, chartData, reply); return res.status(200).json({ reply, model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", isPro, ...meta });
     } catch (e) {
       console.error("Claude fallback:", e.message);
     }
@@ -597,7 +698,7 @@ module.exports = async (req, res) => {
         userContent,
         maxTokens
       });
-      return res.status(200).json({ reply, model, isPro });
+      const meta = buildResponseMeta(mode, chartData, reply); return res.status(200).json({ reply, model, isPro, ...meta });
     } catch (e) {
       errors.push(e.message);
     }
@@ -608,4 +709,4 @@ module.exports = async (req, res) => {
     reply: `Ошибка ИИ: ${errors.join(" | ").slice(0, 260)}`,
     isPro
   });
-};
+}
