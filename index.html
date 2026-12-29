@@ -1557,6 +1557,140 @@
     }
     .rectify-btn-link:active { background: var(--surface-2); color: var(--accent); }
 
+
+    /* ВИЗУАЛИЗАЦИИ ВНУТРИ ОТВЕТОВ ORACUL */
+    .msg-kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .msg-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 11px;
+      line-height: 1.25;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .msg-kpi span { color: var(--muted); }
+    .msg-kpi strong { color: var(--accent); font-weight: 800; }
+    .msg-kpi.danger strong { color: var(--danger); }
+    .msg-kpi.good strong { color: #46b881; }
+
+    .msg-svg-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      margin: 0 0 11px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-svg-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+    .msg-arc-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .msg-arc-pill {
+      background: var(--surface);
+      border: 1px solid rgba(223, 180, 82, 0.45);
+      border-radius: 9px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .msg-arc-pill small { display: block; font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
+    .msg-arc-pill strong { font-size: 12.5px; color: var(--accent); }
+
+    .msg-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      margin: 0 0 11px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      -webkit-overflow-scrolling: touch;
+    }
+    .msg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 300px;
+    }
+    .msg-table th, .msg-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .msg-table th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .msg-table tr:last-child td { border-bottom: none; }
+
+    .msg-details {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin: 0 0 9px 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .msg-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent);
+      list-style: none;
+      user-select: none;
+    }
+    .msg-details[open] summary { margin-bottom: 6px; }
+
+    .entity-hit {
+      color: var(--accent);
+      border-bottom: 1px dashed rgba(223, 180, 82, 0.55);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .entity-hit:active { opacity: 0.75; }
+
+    .msg-branch-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .msg-branch-chip {
+      background: var(--bg);
+      border: 1px solid rgba(223, 180, 82, 0.42);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .msg-branch-chip:active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
   </style>
 </head>
 <body>
@@ -5058,14 +5192,146 @@
     }
   }
 
-  function addAiBubble(txt, ctx) {
+  function linkEntitiesHtml(safeText) {
+    return safeText
+      .replace(/\b(Солнце|Луна|Меркурий|Венера|Марс|Юпитер|Сатурн|Уран|Нептун|Плутон|Лилит|Селена|Северный узел|Южный узел|Asc|MC)\b/g,
+        m => `<span class="entity-hit" data-entity="${m}">${m}</span>`)
+      .replace(/(\d{1,2}\s*[-–]?\s*й?\s*дом|\b(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\s*дом)/g,
+        m => `<span class="entity-hit" data-entity="${m}">${m}</span>`)
+      .replace(/\b(\d{2}\.\d{2}(?:\.\d{4})?)\b/g,
+        m => `<span class="entity-hit" data-entity="${m}">${m}</span>`);
+  }
+
+  function renderMarkdownTablesAndBlocks(raw) {
+    const lines = String(raw || "").split("\n");
+    const out = [];
+    let i = 0;
+    let paraBuf = [];
+
+    const flushPara = () => {
+      if (!paraBuf.length) return;
+      const joined = paraBuf.join("\n").trim();
+      if (joined) out.push(`<p>${linkEntitiesHtml(esc(joined))}</p>`);
+      paraBuf = [];
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.trim().startsWith("|") && i + 1 < lines.length && /^\s*\|?\s*[:\-|]+/.test(lines[i + 1])) {
+        flushPara();
+        const parseRow = s => s.trim().replace(/^\||\|$/g, "").split("|").map(c => `<th>${linkEntitiesHtml(esc(c.trim()))}</th>`).join("");
+        const parseCellRow = s => s.trim().replace(/^\||\|$/g, "").split("|").map(c => `<td>${linkEntitiesHtml(esc(c.trim()))}</td>`).join("");
+        const thead = `<thead><tr>${parseRow(line)}</tr></thead>`;
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) {
+          bodyRows.push(`<tr>${parseCellRow(lines[i])}</tr>`);
+          i += 1;
+        }
+        out.push(`<div class="msg-table-scroll"><table class="msg-table">${thead}<tbody>${bodyRows.join("")}</tbody></table></div>`);
+        continue;
+      }
+      if (!line.trim()) {
+        flushPara();
+        i += 1;
+        continue;
+      }
+      paraBuf.push(line);
+      i += 1;
+    }
+    flushPara();
+    return out.join("");
+  }
+
+  function buildVisualBlocksHtml(rawText, meta = {}) {
+    const blocks = [];
+    const kpis = meta?.kpis || [];
+    if (Array.isArray(kpis) && kpis.length) {
+      const kpiHtml = kpis.slice(0, 4).map(k => {
+        const tone = k.tone === "danger" ? " danger" : (k.tone === "good" ? " good" : "");
+        return `<div class="msg-kpi${tone}"><span>${esc(k.label || "")}:</span><strong>${esc(k.value || "")}</strong></div>`;
+      }).join("");
+      blocks.push(`<div class="msg-kpi-row">${kpiHtml}</div>`);
+    }
+
+    const vis = meta?.visual || null;
+    if (vis?.type === "risk_meter") {
+      const score = Math.max(0, Math.min(10, Number(vis.score ?? 5)));
+      const pct = score * 10;
+      const color = score >= 7.5 ? "#e05a5a" : (score >= 4.5 ? "#dfb452" : "#46b881");
+      blocks.push(`
+        <div class="msg-svg-wrap">
+          <div class="msg-svg-title">${esc(vis.title || "Шкала нагрузки / риска")} · ${score.toFixed(1)} / 10</div>
+          <svg viewBox="0 0 280 24" width="100%" height="24" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="6" width="276" height="12" rx="6" fill="rgba(138,146,166,0.22)"/>
+            <rect x="2" y="6" width="${(276 * pct / 100).toFixed(1)}" height="12" rx="6" fill="${color}"/>
+          </svg>
+        </div>
+      `);
+    } else if (vis?.type === "aspect_arc") {
+      const angle = Math.max(0, Math.min(180, Number(vis.angle ?? 90)));
+      const span = (angle / 180) * 180;
+      const rad = (span * Math.PI) / 180;
+      const x2 = (140 - 95 * Math.cos(rad)).toFixed(1);
+      const y2 = (82 - 70 * Math.sin(rad)).toFixed(1);
+      blocks.push(`
+        <div class="msg-svg-wrap">
+          <div class="msg-svg-title">${esc(vis.title || "Дуга аспекта")} · ${angle}°</div>
+          <svg viewBox="0 0 280 90" width="100%" height="90" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 45 82 A 95 70 0 0 1 235 82" fill="none" stroke="rgba(138,146,166,0.35)" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M 45 82 A 95 70 0 0 1 ${x2} ${y2}" fill="none" stroke="#dfb452" stroke-width="3"/>
+            <circle cx="45" cy="82" r="5" fill="#dfb452"/>
+            <circle cx="${x2}" cy="${y2}" r="5" fill="#e05a5a"/>
+            <text x="45" y="88" fill="#8a92a6" font-size="9" text-anchor="middle">${esc(vis.p1 || "A")}</text>
+            <text x="${x2}" y="${Number(y2) - 9}" fill="#f0f2f8" font-size="9" text-anchor="middle">${esc(vis.p2 || "B")}</text>
+          </svg>
+        </div>
+      `);
+    } else if (vis?.type === "arcana_pair" && vis.mainArc && vis.dayArc) {
+      blocks.push(`
+        <div class="msg-svg-wrap">
+          <div class="msg-svg-title">Связка двух арканов</div>
+          <div class="msg-arc-pair">
+            <div class="msg-arc-pill"><small>Основной (как)</small><strong>${esc(vis.mainArc)}</strong></div>
+            <div style="color:var(--accent);font-weight:800;">→</div>
+            <div class="msg-arc-pill"><small>По дню (через что)</small><strong>${esc(vis.dayArc)}</strong></div>
+          </div>
+        </div>
+      `);
+    }
+    return blocks.join("");
+  }
+
+  function addAiBubble(txt, ctx, meta = {}) {
+    const raw = String(txt || "");
+    const detailsMatch = raw.match(/<details>([\s\S]*?)<\/details>/i);
+    let mainPart = raw;
+    let detailsHtml = "";
+    if (detailsMatch) {
+      mainPart = raw.replace(detailsMatch[0], "").trim();
+      const inner = detailsMatch[1].trim();
+      const sumMatch = inner.match(/<summary>([\s\S]*?)<\/summary>/i);
+      const sumText = sumMatch ? sumMatch[1].trim() : "Логика, контрсценарий и что проверить";
+      const bodyText = sumMatch ? inner.replace(sumMatch[0], "").trim() : inner;
+      detailsHtml = `<details class="msg-details"><summary>${esc(sumText)}</summary><div>${renderMarkdownTablesAndBlocks(bodyText)}</div></details>`;
+    }
+
+    const branchChips = Array.isArray(meta?.branchChips) && meta.branchChips.length
+      ? meta.branchChips.slice(0, 3)
+      : ["Разобрать тень", "Что делать в деньгах", "Контрсценарий"];
+
     const r = document.createElement("div");
     r.className = "msg-ai-row";
     r.dataset.role = "model";
     r.innerHTML = `
       <div class="msg-avatar"><img src="/free-icon-wizard-2332801.png" alt="Oracul" /></div>
       <div class="msg-ai">
-        <div class="msg-body">${String(txt || "").split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join("")}</div>
+        ${buildVisualBlocksHtml(mainPart, meta)}
+        <div class="msg-body">${renderMarkdownTablesAndBlocks(mainPart)}</div>
+        ${detailsHtml}
+        <div class="msg-branch-chips">
+          ${branchChips.map(ch => `<button class="msg-branch-chip" type="button" data-branch="${esc(ch)}">${esc(ch)} →</button>`).join("")}
+        </div>
         <div class="msg-footer">
           <div class="msg-ctx">Контекст: ${esc(ctx)}</div>
           <button class="copy-msg-btn" type="button">
@@ -5074,9 +5340,22 @@
           </button>
         </div>
       </div>`;
+
+    r.querySelectorAll(".entity-hit").forEach(el => {
+      el.onclick = () => {
+        const ent = el.dataset.entity || "";
+        qInput.value = `Разбери подробнее: ${ent} — как это работает в моей ситуации?`.slice(0, 350);
+        qInput.focus();
+      };
+    });
+
+    r.querySelectorAll(".msg-branch-chip").forEach(btn => {
+      btn.onclick = () => sendChat(btn.dataset.branch || "");
+    });
+
     const copyBtn = r.querySelector(".copy-msg-btn");
     copyBtn.onclick = async () => {
-      const ok = await copyTextReliable(txt);
+      const ok = await copyTextReliable(raw);
       const label = copyBtn.querySelector("span");
       if (ok) {
         copyBtn.classList.add("copied");
@@ -5178,7 +5457,7 @@
         addAiBubble(data.reply || data.error || `Ошибка сервера (${res.status})`, ctxText);
         return;
       }
-      addAiBubble(data.reply || "Нет ответа.", ctxText);
+      addAiBubble(data.reply || "Нет ответа.", ctxText, { kpis: data.kpis, visual: data.visual, branchChips: data.branchChips });
     } catch (e) {
       addAiBubble(`Нет связи с сервером: ${e?.message || "сеть/таймаут"}`, ctxText);
     }
