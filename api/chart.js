@@ -32,20 +32,19 @@ const DIGNITIES = {
   "Плутон":   { domicile: [7], exalt: [0], exile: [1], fall: [6] }
 };
 
-// Веса для расчёта стихий и качеств по стандарту Astro-Online (сумма = 17)
-const ASTRO_ONLINE_WEIGHTS = {
+// Классические целые веса для расчёта стихий и крестов (сумма строго = 17, без фиктивных точек)
+// 5 личных планет × 2 = 10, 5 социальных/высших × 1 = 5, Asc (1) + MC (1) = 2 -> Итого 17
+const CLASSIC_17_WEIGHTS = {
   "Солнце": 2,
   "Луна": 2,
-  "Меркурий": 1.5,
-  "Венера": 1.5,
-  "Марс": 1.5,
+  "Меркурий": 2,
+  "Венера": 2,
+  "Марс": 2,
   "Юпитер": 1,
   "Сатурн": 1,
   "Уран": 1,
   "Нептун": 1,
-  "Плутон": 1,
-  "Северный узел": 0.5,
-  "Лилит": 0.5
+  "Плутон": 1
 };
 
 const RAD = Math.PI / 180;
@@ -306,7 +305,6 @@ function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
       ra = nextRa;
     }
     if (!valid) {
-      // Fallback to Porphyry-like interpolation between cardinal axes on high latitudes
       const spanFwd = normDeg(mc - asc);
       const spanBack = normDeg(normDeg(asc + 180) - mc);
       if (offsetHours === 1) return normDeg(mc + spanBack / 3);
@@ -329,7 +327,6 @@ function calcPlacidusCusps(ramcDeg, epsDeg, latDeg) {
     mc, c11, c12
   ];
 
-  // Enforce monotonic counter-clockwise ordering around the zodiac
   const ordered = [rawCusps[0]];
   let prev = rawCusps[0];
   for (let i = 1; i < 12; i++) {
@@ -420,20 +417,20 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
   }
 
   const dignities = { domicile: [], exalt: [], exile: [], fall: [] };
-  const rawEl = { fire: 0, earth: 0, air: 0, water: 0 };
-  const rawCr = { cardinal: 0, fixed: 0, mutable: 0 };
+  const elements = { fire: 0, earth: 0, air: 0, water: 0 };
+  const crosses = { cardinal: 0, fixed: 0, mutable: 0 };
 
   function addSignPoints(signIdx, weight) {
     const elMod = signIdx % 4;
-    if (elMod === 0) rawEl.fire += weight;
-    else if (elMod === 1) rawEl.earth += weight;
-    else if (elMod === 2) rawEl.air += weight;
-    else rawEl.water += weight;
+    if (elMod === 0) elements.fire += weight;
+    else if (elMod === 1) elements.earth += weight;
+    else if (elMod === 2) elements.air += weight;
+    else elements.water += weight;
 
     const crMod = signIdx % 3;
-    if (crMod === 0) rawCr.cardinal += weight;
-    else if (crMod === 1) rawCr.fixed += weight;
-    else rawCr.mutable += weight;
+    if (crMod === 0) crosses.cardinal += weight;
+    else if (crMod === 1) crosses.fixed += weight;
+    else crosses.mutable += weight;
   }
 
   planets.forEach(p => {
@@ -445,26 +442,12 @@ async function calcChart(name, dateStr, timeStr, cityStr) {
       if (dRule.fall.includes(p.signIndex)) dignities.fall.push(p.name);
     }
 
-    const w = ASTRO_ONLINE_WEIGHTS[p.name];
+    const w = CLASSIC_17_WEIGHTS[p.name];
     if (w) addSignPoints(p.signIndex, w);
   });
 
-  addSignPoints(Math.floor(normDeg(ascLon) / 30), 1.5);
-  addSignPoints(Math.floor(normDeg(mcLon) / 30), 1.0);
-
-  function roundKeepSum17(obj) {
-    const keys = Object.keys(obj);
-    const floors = {};
-    let sum = 0;
-    keys.forEach(k => { floors[k] = Math.floor(obj[k]); sum += floors[k]; });
-    const sorted = [...keys].sort((a, b) => (obj[b] - floors[b]) - (obj[a] - floors[a]));
-    let rem = Math.max(0, 17 - sum);
-    for (let i = 0; i < rem; i++) floors[sorted[i % sorted.length]] += 1;
-    return floors;
-  }
-
-  const elements = roundKeepSum17(rawEl);
-  const crosses = roundKeepSum17(rawCr);
+  addSignPoints(Math.floor(normDeg(ascLon) / 30), 1);
+  addSignPoints(Math.floor(normDeg(mcLon) / 30), 1);
 
   return {
     name: name || "Карта",
@@ -496,3 +479,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
